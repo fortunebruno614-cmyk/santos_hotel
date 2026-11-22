@@ -26,6 +26,7 @@ export type SettingsValues = {
   description: string | null;
   phone: string | null;
   email: string | null;
+  notificationEmail: string | null;
   addressLine1: string | null;
   addressLine2: string | null;
   city: string | null;
@@ -76,6 +77,7 @@ export function SettingsForm({
     description: initial.description ?? "",
     phone: initial.phone ?? "",
     email: initial.email ?? "",
+    notificationEmail: initial.notificationEmail ?? "",
     addressLine1: initial.addressLine1 ?? "",
     addressLine2: initial.addressLine2 ?? "",
     city: initial.city ?? "",
@@ -110,6 +112,7 @@ export function SettingsForm({
       description: form.description.trim() || null,
       phone: form.phone.trim() || undefined,
       email: form.email.trim() || undefined,
+      notificationEmail: form.notificationEmail.trim() || null,
       addressLine1: form.addressLine1.trim() || undefined,
       addressLine2: form.addressLine2.trim() || undefined,
       city: form.city.trim() || undefined,
@@ -235,10 +238,22 @@ export function SettingsForm({
             <Field label="E-mail" className="w-60">
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
+            <Field label="Notification e-mail" className="w-64">
+              <input
+                type="email"
+                value={form.notificationEmail}
+                placeholder="admin@your-domain.com"
+                onChange={(e) => setForm({ ...form, notificationEmail: e.target.value })}
+              />
+            </Field>
             <Field label="Timezone" className="w-56">
               <input value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} />
             </Field>
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Reservation and payment alerts go only to the notification e-mail. Leave it blank to
+            pause admin alerts; guest emails are unaffected.
+          </p>
           <div className="flex flex-wrap gap-4">
             <Field label="Address line 1" className="w-64">
               <input value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} />

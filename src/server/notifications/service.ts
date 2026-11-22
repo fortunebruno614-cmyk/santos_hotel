@@ -1,17 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import {
-  MemberStatus,
   NotificationChannel,
   NotificationStatus,
   Prisma,
-  UserRole,
 } from "@/generated/prisma/client";
-import {
-  configuredAdminEmails,
-  emailEnabled,
-  resendFromEmail,
-  resendReplyTo,
-} from "@/config/email";
+import { emailEnabled, resendFromEmail, resendReplyTo } from "@/config/email";
 import { EmailSchema } from "@/server/auth/validation";
 import {
   EmailNotConfiguredError,
@@ -125,45 +118,16 @@ function toEmailHotel(hotel: NonNullable<BookingForEmail["hotel"]>): EmailHotel 
 }
 
 /**
- * Precedence: explicit env recipient(s) → hotel profile e-mail → active
- * organization admins. A configured override intentionally replaces the
- * fallbacks so a production inbox does not also receive a duplicate at the
- * seeded/legacy address.
+ * Admin alerts go only to the address the hotel team sets in the console.
+ * There is deliberately no environment, profile-e-mail or organization-admin
+ * fallback: a legacy inbox must stop receiving every tenant's reservations, and
+ * admin alerts stay paused until the hotel opts in. Guest emails are unaffected.
  */
 async function resolveAdminRecipients(hotel: {
-  organizationId: string;
-  email: string | null;
+  notificationEmail: string | null;
 }): Promise<string[]> {
-  const configured = configuredAdminEmails()
-    .map(validEmail)
-    .filter((email): email is string => email !== null);
-  if (configured.length > 0) return [...new Set(configured)];
-
-  const hotelEmail = validEmail(hotel.email);
-  if (hotelEmail) return [hotelEmail];
-
-  try {
-    const members = await prisma.organizationMember.findMany({
-      where: {
-        organizationId: hotel.organizationId,
-        status: MemberStatus.ACTIVE,
-        user: { is: { role: UserRole.ADMIN, isActive: true } },
-      },
-      orderBy: { createdAt: "asc" },
-      take: 5,
-      select: { user: { select: { email: true } } },
-    });
-    return [
-      ...new Set(
-        members
-          .map((member) => validEmail(member.user.email))
-          .filter((email): email is string => email !== null),
-      ),
-    ];
-  } catch (error) {
-    console.error("could not resolve organization admins for notification", error);
-    return [];
-  }
+  const notificationEmail = validEmail(hotel.notificationEmail);
+  return notificationEmail ? [notificationEmail] : [];
 }
 
 function tagValue(value: string): string {
@@ -451,6 +415,32 @@ export async function sendTestNotification(input: {
   });
 
   return { ok: result === "sent", transport: emailProviderName(), result };
+}
+
+/** Platform-wide delivery log (all tenants) for the platform console inbox. */
+export async function listPlatformNotifications(limit = 150) {
+  return prisma.notification.findMany({
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(limit, 1), 250),
+    select: {
+      id: true,
+      recipient: true,
+      subject: true,
+      status: true,
+      error: true,
+      sentAt: true,
+      createdAt: true,
+      channel: true,
+      hotel: { select: { id: true, name: true } },
+      organization: { select: { id: true, name: true } },
+      booking: {
+        select: {
+          bookingReference: true,
+          guest: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
+  });
 }
 
 export async function listRecentNotifications(hotelId: string, limit = 50) {

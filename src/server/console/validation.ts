@@ -10,6 +10,7 @@ import {
   MemberStatus,
 } from "@/generated/prisma/enums";
 import { DateOnlySchema } from "@/server/availability/validation";
+import { EmailSchema } from "@/server/auth/validation";
 import { MoneyStringSchema, optionalText } from "@/server/booking/validation";
 
 /**
@@ -94,6 +95,7 @@ export const SettingsPatchSchema = z
     description: optionalText(2000),
     phone: optionalText(40),
     email: optionalText(200),
+    notificationEmail: EmailSchema.nullable().optional(),
     addressLine1: optionalText(200),
     addressLine2: optionalText(200),
     city: optionalText(100),

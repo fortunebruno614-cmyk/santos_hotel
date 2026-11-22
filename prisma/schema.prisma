@@ -258,6 +258,9 @@ model Hotel {
   description    String?
   phone          String?
   email          String?
+  /// Recipient for reservation/payment alerts in the admin console. The public
+  /// contact e-mail above stays customer-facing; NULL falls back to it.
+  notificationEmail String? @map("notification_email")
   addressLine1   String? @map("address_line1")
   addressLine2   String? @map("address_line2")
   city           String?
@@ -377,6 +380,10 @@ model User {
   name         String
   email        String        @unique
   passwordHash String        @map("password_hash")
+  /// Firebase Auth uid for staff Google sign-in. Null until the member connects Google.
+  firebaseUid  String?       @unique @map("firebase_uid")
+  /// "google" when the member has used Google sign-in; password login still works.
+  authProvider String?       @map("auth_provider")
   role         UserRole      @default(STAFF)
   platformRole PlatformRole? @map("platform_role")
   isActive     Boolean       @default(true) @map("is_active")
@@ -432,7 +439,7 @@ model RoomType {
   id             String       @id @default(uuid()) @db.Uuid
   hotelId        String       @map("hotel_id") @db.Uuid
   organizationId String?      @map("organization_id") @db.Uuid
-  name           String       @unique
+  name           String
   slug           String       @unique
   description    String?
   maxAdults      Int          @map("max_adults")
@@ -450,6 +457,9 @@ model RoomType {
   amenities    RoomTypeAmenity[]
 
   @@unique([id, hotelId])
+  // Names are unique per property ("Deluxe King" can exist at two hotels);
+  // slugs stay globally unique because /rooms/[slug] is a public URL.
+  @@unique([hotelId, name])
   @@index([hotelId])
   @@index([hotelId, status])
   @@map("room_types")
@@ -463,7 +473,7 @@ model Room {
   id         String     @id @default(uuid()) @db.Uuid
   roomTypeId String     @map("room_type_id") @db.Uuid
   hotelId    String?    @map("hotel_id") @db.Uuid
-  roomNumber String     @unique @map("room_number")
+  roomNumber String     @map("room_number")
   floor      Int?
   status     RoomStatus @default(AVAILABLE)
   notes      String?
@@ -477,6 +487,9 @@ model Room {
   roomNights   RoomNight[]
 
   @@unique([id, hotelId])
+  // Room numbers are unique per property, not globally: two hotels may both
+  // have a room 101. (The old global unique index rejected the second one.)
+  @@unique([hotelId, roomNumber])
   // P2.3: (room_type_id) — rooms per category: `WHERE room_type_id = $1`.
   //        (status) — housekeeping/front-desk board: `WHERE status = 'AVAILABLE'`.
   @@index([roomTypeId])
@@ -524,6 +537,12 @@ model RoomImage {
   url        String
   altText    String?  @map("alt_text")
   sortOrder  Int      @default(0) @map("sort_order")
+  /// Inline bytes for photos uploaded from the console. Null for URL-only rows.
+  data       Bytes?
+  /// Sniffed/validated content type of `data` (jpeg/png/webp/avif).
+  mimeType   String?  @map("mime_type")
+  /// Original upload size, kept for auditing and quotas.
+  byteSize   Int?     @map("byte_size")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
   roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)

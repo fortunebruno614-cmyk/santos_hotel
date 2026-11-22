@@ -243,7 +243,12 @@ This door is for the person who owns the whole system, not just one hotel.
    - **Verification** — approve new hotels and their business documents (KYC).
    - **Analytics** — money and booking trends across all hotels.
    - **Activity** — a log of important actions.
+   - **Notifications** — the delivery inbox for reservation and payment emails
+     sent by every hotel.
    - **Operators** — people who can use the platform console.
+
+Each hotel sets its own alert address under **Admin → Notifications**. Platform
+operators can review every sent message at **Platform → Notifications**.
 
 Typical job: a new hotel signs up, uploads its business licence, and waits for
 the platform team to **approve** it. Until approval, the hotel is not live.

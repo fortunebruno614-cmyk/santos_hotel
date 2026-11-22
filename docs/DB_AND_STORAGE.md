@@ -86,6 +86,12 @@ media/
   promotions/summer-2026.jpg
 ```
 
+Photos uploaded from **Admin → Room types → Edit → Photos** do not use this
+folder: the bytes are stored inline in `room_images.data` (like KYC evidence)
+and streamed from `/api/public/room-images/[id]`. The seeded catalogue rows keep
+their URL-only `/images/*.jpg` paths. If the library grows, move `data` to object
+storage and leave the `url` column as the public pointer.
+
 **Publish:**
 
 ```bash

@@ -5,13 +5,17 @@ import { nightsCount, parseDateOnly } from "@/server/availability/overlap";
 
 /**
  * P5 wire validation — zod at every edge (API bodies, query strings) before the
- * services re-check their own invariants. Empty strings from HTML forms become
- * `undefined`, so "optional" means optional in both JSON and form posts.
+ * services re-check their own invariants. Empty strings from HTML forms — and
+ * explicit `null` from console forms that clear a field — become `undefined`,
+ * so "optional" means optional in both JSON and form posts.
  */
 
 export const optionalText = (max: number) =>
   z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    (value) =>
+      value === null || (typeof value === "string" && value.trim() === "")
+        ? undefined
+        : value,
     z.string().trim().min(1).max(max).optional(),
   );
 

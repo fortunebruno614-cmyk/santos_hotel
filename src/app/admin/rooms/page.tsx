@@ -55,6 +55,7 @@ export default async function AdminRoomsPage() {
           roomTypeName: room.roomType.name,
         }))}
         roomTypes={roomTypes}
+        hotelName={hotel.name}
       />
     </div>
   );

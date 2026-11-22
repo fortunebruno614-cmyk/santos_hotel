@@ -82,7 +82,7 @@ export default async function ConfirmationPage({
   const type = detail.rooms[0]
     ? await prisma.roomType.findFirst({
         where: { name: detail.rooms[0].roomTypeName, hotelId: detail.hotelId },
-        include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
+        include: { images: { orderBy: { sortOrder: "asc" }, select: { url: true }, take: 1 } },
       })
     : null;
   const image = type?.images[0]?.url ?? fallbackImageForSlug(type?.slug ?? "");

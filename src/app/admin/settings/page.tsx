@@ -25,6 +25,7 @@ export default async function AdminSettingsPage() {
           description: settings.description,
           phone: settings.phone,
           email: settings.email,
+          notificationEmail: settings.notificationEmail,
           addressLine1: settings.addressLine1,
           addressLine2: settings.addressLine2,
           city: settings.city,

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "tsx scripts/ensure-db.ts",
     "dev": "next dev",
     "warm": "tsx scripts/dev-warm.ts",
     "build": "next build",

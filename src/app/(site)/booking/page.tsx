@@ -130,7 +130,7 @@ export default async function BookingPage({
   if (quote?.lines[0]) {
     const type = await prisma.roomType.findFirst({
       where: { slug: quote.lines[0].roomTypeSlug, hotelId: hotel.id },
-      include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
+      include: { images: { orderBy: { sortOrder: "asc" }, select: { url: true }, take: 1 } },
     });
     if (type?.images[0]) summaryImage = type.images[0].url;
   }

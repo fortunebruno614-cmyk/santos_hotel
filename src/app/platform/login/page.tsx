@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StaffGoogleSignInButton } from "@/components/auth/staff-google-sign-in-button";
 import { prisma } from "@/lib/prisma";
 import { loginStaff, logout } from "@/server/auth/actions";
 import { getCurrentSession } from "@/server/auth/dal";
@@ -71,6 +72,17 @@ export default async function PlatformLoginPage({
             </form>
           </div>
         )}
+
+        <StaffGoogleSignInButton portal="platform" label="Continue with Google" />
+
+        <div
+          className="my-5 flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-400"
+          role="separator"
+        >
+          <span className="h-px flex-1 bg-zinc-200" />
+          or
+          <span className="h-px flex-1 bg-zinc-200" />
+        </div>
 
         <form action={loginStaff} className="space-y-4">
           <input type="hidden" name="portal" value="platform" />

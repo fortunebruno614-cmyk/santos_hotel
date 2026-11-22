@@ -243,7 +243,7 @@ async function main() {
 
     for (const room of type.rooms) {
       await prisma.room.upsert({
-        where: { roomNumber: room.roomNumber },
+        where: { hotelId_roomNumber: { hotelId: hotel.id, roomNumber: room.roomNumber } },
         update: { roomTypeId: roomType.id, hotelId: hotel.id, floor: room.floor },
         create: {
           roomTypeId: roomType.id,

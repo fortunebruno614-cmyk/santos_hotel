@@ -43,7 +43,6 @@ set them as server environment variables:
 RESEND_API_KEY=re_...
 RESEND_FROM_EMAIL="Santo Hotel <reservations@your-verified-domain.com>"
 RESEND_REPLY_TO=reservations@your-verified-domain.com
-HOTEL_NOTIFICATION_EMAIL=owner@your-domain.com
 APP_URL=https://your-domain.com
 EMAIL_ENABLED=true
 ```
@@ -53,9 +52,13 @@ EMAIL_ENABLED=true
 - `RESEND_FROM_EMAIL` — Resend only accepts `onboarding@resend.dev` in test
   mode (and only to the account owner). Verify a sending domain in Resend and
   use an address on that domain for real guest mail.
-- `HOTEL_NOTIFICATION_EMAIL` — optional comma-separated admin recipient(s).
-  When absent, the hotel profile email and active organization admin accounts
-  are used.
+- **Admin recipient** — set per hotel at **Admin → Notifications**
+  (`/admin/notifications`) or **Admin → Settings → Notification e-mail**. Admin
+  alerts are sent only to that address; while it is blank they are paused, and
+  guest emails continue normally. There is intentionally no environment,
+  profile-email or organization-admin fallback, so one inbox never receives
+  every tenant's alerts. Platform operators can review all delivered messages
+  at **Platform → Notifications** (`/platform/notifications`).
 - `RESEND_REPLY_TO` — optional reply-to; falls back to the hotel profile email.
 - `APP_URL` — base URL used in email links. Required in production.
 - `EMAIL_ENABLED=false` — kill switch; no sends and no notification rows.

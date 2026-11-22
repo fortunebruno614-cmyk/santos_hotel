@@ -163,7 +163,6 @@ The API key is server-only:
 ```env
 RESEND_API_KEY=re_...
 RESEND_FROM_EMAIL="Santo Hotel <reservations@your-verified-domain.com>"
-HOTEL_NOTIFICATION_EMAIL=owner@your-domain.com
 APP_URL=https://your-domain.com
 ```
 

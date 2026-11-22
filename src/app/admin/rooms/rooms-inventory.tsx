@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import {
   Card,
@@ -52,9 +53,11 @@ const EMPTY_FORM = { roomNumber: "", floor: "", roomTypeId: "", status: "AVAILAB
 export function RoomsInventory({
   rooms,
   roomTypes,
+  hotelName,
 }: {
   rooms: InventoryRoom[];
   roomTypes: InventoryRoomType[];
+  hotelName: string;
 }) {
   const [editing, setEditing] = useState<InventoryRoom | null>(null);
   const [creating, setCreating] = useState(false);
@@ -89,10 +92,24 @@ export function RoomsInventory({
   };
 
   const save = async () => {
+    if (busy) return;
+    const roomNumber = form.roomNumber.trim();
+    if (!roomNumber) {
+      setError("Enter a room number.");
+      return;
+    }
+    if (!form.roomTypeId) {
+      setError(
+        roomTypes.length === 0
+          ? `Create a room type for ${hotelName} before adding rooms — every room belongs to one.`
+          : "Choose a room type.",
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     const payload = {
-      roomNumber: form.roomNumber.trim(),
+      roomNumber,
       floor: form.floor.trim() === "" ? null : Number(form.floor),
       roomTypeId: form.roomTypeId,
       status: form.status,
@@ -140,11 +157,24 @@ export function RoomsInventory({
     <Card>
       <CardHeader
         title="Inventory"
-        description="Physical rooms and their housekeeping status. Deleting a room removes it from the sellable inventory."
+        description={
+          <>
+            Physical rooms and their housekeeping status. Photos belong to the room type —{" "}
+            <Link href="/admin/room-types" className="font-medium text-foreground underline">
+              add them there
+            </Link>
+            .
+          </>
+        }
         actions={
-          <Button type="button" onClick={openCreate} size="sm">
-            <Plus /> Add room
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/room-types">Room types</Link>
+            </Button>
+            <Button type="button" onClick={openCreate} size="sm">
+              <Plus /> Add room
+            </Button>
+          </div>
         }
       />
 
@@ -156,6 +186,16 @@ export function RoomsInventory({
               <p className="text-sm font-semibold">
                 {editing ? `Edit room ${editing.roomNumber}` : "New room"}
               </p>
+              {roomTypes.length === 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+                  <strong className="font-semibold">{hotelName}</strong> has no room types yet, so
+                  this room has nothing to belong to.{" "}
+                  <Link href="/admin/room-types" className="font-medium underline">
+                    Create a room type
+                  </Link>{" "}
+                  first, then add the room.
+                </div>
+              )}
               <div className="flex flex-wrap gap-3">
                 <Field label="Room number" required className="w-28">
                   <input
@@ -170,18 +210,25 @@ export function RoomsInventory({
                     onChange={(e) => setForm({ ...form, floor: e.target.value })}
                   />
                 </Field>
-                <Field label="Room type">
-                  <select
-                    value={form.roomTypeId}
-                    onChange={(e) => setForm({ ...form, roomTypeId: e.target.value })}
-                  >
-                    {roomTypes.map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                {roomTypes.length > 0 && (
+                  <Field label="Room type">
+                    <select
+                      value={form.roomTypeId}
+                      onChange={(e) => setForm({ ...form, roomTypeId: e.target.value })}
+                    >
+                      {form.roomTypeId === "" && (
+                        <option value="" disabled>
+                          Select a room type
+                        </option>
+                      )}
+                      {roomTypes.map((type) => (
+                        <option key={type.id} value={type.id}>
+                          {type.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 <Field label="Status">
                   <select
                     value={form.status}
@@ -205,7 +252,7 @@ export function RoomsInventory({
                 <Button
                   type="button"
                   onClick={save}
-                  disabled={busy || !form.roomNumber.trim() || !form.roomTypeId}
+                  disabled={busy}
                   size="sm"
                 >
                   {busy ? "Saving…" : "Save room"}

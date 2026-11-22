@@ -11,6 +11,10 @@ export default async function AdminRoomTypesPage() {
       orderBy: [{ status: "asc" }, { name: "asc" }],
       include: {
         _count: { select: { rooms: true } },
+        images: {
+          orderBy: { sortOrder: "asc" },
+          select: { id: true, url: true, altText: true },
+        },
         amenities: { include: { amenity: { select: { id: true, name: true } } } },
       },
     }),
@@ -35,6 +39,7 @@ export default async function AdminRoomTypesPage() {
         basePrice: row.basePrice.toString(),
         status: row.status,
         roomCount: row._count.rooms,
+        images: row.images,
         amenities: row.amenities.map((link) => link.amenity),
       }))}
       amenities={amenities}

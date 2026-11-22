@@ -23,6 +23,7 @@ const SETTING_COLUMNS = [
   "description",
   "phone",
   "email",
+  "notificationEmail",
   "addressLine1",
   "addressLine2",
   "city",

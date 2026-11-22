@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StaffGoogleSignInButton } from "@/components/auth/staff-google-sign-in-button";
 import { Breadcrumb, PageHeading } from "@/components/hotel/shared";
 import { loginStaff } from "@/server/auth/actions";
 import { getCurrentSession } from "@/server/auth/dal";
@@ -64,6 +65,15 @@ export default async function TenantLoginPage({ params, searchParams }: TenantLo
         />
 
         {error && <p className="form-error">{error}</p>}
+
+        <StaffGoogleSignInButton
+          portal="tenant"
+          orgSlug={organization.slug}
+          next="/admin"
+        />
+        <div className="auth-divider" role="separator">
+          <span>or</span>
+        </div>
 
         <form action={loginStaff}>
           <input type="hidden" name="portal" value="tenant" />

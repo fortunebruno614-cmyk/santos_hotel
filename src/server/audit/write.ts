@@ -26,6 +26,8 @@ export type AuditAction =
   | "room_type.create"
   | "room_type.update"
   | "room_type.delete"
+  | "room_image.create"
+  | "room_image.delete"
   | "amenity.create"
   | "amenity.update"
   | "amenity.delete"
@@ -146,7 +148,10 @@ export type LoginFailureReason =
   | "account_disabled"
   | "signup_disabled"
   | "staff_account"
-  | "identity_conflict";
+  | "identity_conflict"
+  | "not_provisioned"
+  | "no_membership"
+  | "not_operator";
 
 export async function auditLoginFailed(
   kind: "staff" | "guest",

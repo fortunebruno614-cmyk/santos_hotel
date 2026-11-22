@@ -116,6 +116,50 @@ async function assertAmenitiesInScope(
   }
 }
 
+/**
+ * Room-type names are unique per property, but slugs are global because the
+ * public detail URL is `/rooms/[slug]`. Check both and say which one clashed,
+ * instead of a generic "already exists" that sends the operator hunting.
+ */
+async function assertRoomTypeKeyFree(
+  client: Db,
+  hotelId: string,
+  input: { name: string; slug: string },
+  hotelSlug: string,
+  excludeId?: string,
+) {
+  const localClash = await client.roomType.findFirst({
+    where: {
+      hotelId,
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+      OR: [{ name: input.name }, { slug: input.slug }],
+    },
+    select: { name: true, slug: true },
+  });
+  if (localClash) {
+    const field = localClash.name === input.name ? "name" : "slug";
+    throw new ConsoleError(
+      "conflict",
+      `a room type with that ${field} already exists for this property`,
+    );
+  }
+
+  const foreignSlug = await client.roomType.findFirst({
+    where: {
+      slug: input.slug,
+      hotelId: { not: hotelId },
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+    },
+    select: { hotel: { select: { name: true } } },
+  });
+  if (foreignSlug) {
+    throw new ConsoleError(
+      "conflict",
+      `the slug "${input.slug}" is already used by ${foreignSlug.hotel.name}; choose a different one such as "${hotelSlug}-${input.slug}"`,
+    );
+  }
+}
+
 export async function createRoomType(
   hotelId: string,
   input: RoomTypeUpsert,
@@ -125,13 +169,7 @@ export async function createRoomType(
   const amenityIds = input.amenityIds ?? [];
   try {
     const created = await prisma.$transaction(async (tx) => {
-      const clash = await tx.roomType.findFirst({
-        where: { hotelId, OR: [{ name: input.name }, { slug: input.slug }] },
-        select: { id: true },
-      });
-      if (clash) {
-        throw new ConsoleError("conflict", "a room type with that name or slug already exists");
-      }
+      await assertRoomTypeKeyFree(tx, hotelId, input, hotel.slug);
       await assertAmenitiesInScope(tx, hotel.organizationId, amenityIds);
       const row = await tx.roomType.create({
         data: {
@@ -186,17 +224,7 @@ export async function updateRoomType(
 
   try {
     const updated = await prisma.$transaction(async (tx) => {
-      const clash = await tx.roomType.findFirst({
-        where: {
-          hotelId,
-          id: { not: id },
-          OR: [{ name: input.name }, { slug: input.slug }],
-        },
-        select: { id: true },
-      });
-      if (clash) {
-        throw new ConsoleError("conflict", "a room type with that name or slug already exists");
-      }
+      await assertRoomTypeKeyFree(tx, hotelId, input, hotel.slug, id);
       if (amenityIds) {
         await assertAmenitiesInScope(tx, hotel.organizationId, amenityIds);
       }

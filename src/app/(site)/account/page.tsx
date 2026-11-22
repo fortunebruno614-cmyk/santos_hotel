@@ -60,7 +60,7 @@ export default async function AccountPage({
 
   const roomTypes = await prisma.roomType.findMany({
     where: { name: { in: [...new Set(bookings.flatMap((booking) => booking.rooms.map((line) => line.room.roomType.name)))] } },
-    include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
+    include: { images: { orderBy: { sortOrder: "asc" }, select: { url: true }, take: 1 } },
   });
   const imageByName = new Map(
     roomTypes.map((type) => [

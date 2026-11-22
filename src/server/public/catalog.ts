@@ -14,7 +14,7 @@ export async function loadPublicRoomTypes(hotelId: string): Promise<PublicRoomTy
     where: { hotelId, status: RecordStatus.ACTIVE },
     orderBy: { name: "asc" },
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: { sortOrder: "asc" }, select: { url: true } },
       amenities: { include: { amenity: true } },
       rooms: { select: { id: true } },
     },

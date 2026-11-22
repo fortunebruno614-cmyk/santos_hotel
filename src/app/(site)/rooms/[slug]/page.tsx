@@ -29,7 +29,7 @@ export default async function RoomDetailPage({
   const roomType = await prisma.roomType.findFirst({
     where: { slug, hotel: { publicationStatus: "PUBLISHED", organization: { status: "ACTIVE" } } },
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: { sortOrder: "asc" }, select: { url: true } },
       amenities: { include: { amenity: true } },
       rooms: { orderBy: { roomNumber: "asc" } },
     },

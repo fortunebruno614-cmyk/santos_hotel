@@ -19,6 +19,27 @@ unchanged.
 6. `FirebaseSessionSync` restores that cookie after a browser restart if the
    7-day cookie expired but Firebase still has the Google user.
 
+### Staff & admin console (separate door)
+
+`/staff/login`, `/h/[orgSlug]/login` and `/platform/login` show the same button,
+but it posts to `POST /api/auth/firebase/staff`
+(`src/components/auth/staff-google-sign-in-button.tsx`):
+
+1. The token is verified exactly as above, then matched to an **existing**
+   active `users` row (`src/server/auth/firebase.ts:signInStaffWithFirebase`).
+   Google sign-in never creates a staff account — an administrator must add the
+   person first (`/admin/users` or the platform console).
+2. The first Google sign-in binds `users.firebase_uid` to that row
+   (`auth_provider = 'google'`). Later sign-ins must present the same uid.
+3. The portal decides the requirement: the tenant door needs an ACTIVE
+   organization membership (the `/h/[orgSlug]` door needs that specific
+   organization), the platform door needs a `platform_role`.
+4. The server issues the same signed `session` cookie as password sign-in, so
+   `proxy.ts`, the access map, tenancy checks and audit logging are unchanged.
+
+Password sign-in keeps working for every account; Google is an additional way in,
+not a replacement.
+
 Sign-out clears Firebase first, then the app cookie through the audited
 `logout` server action (`src/components/auth/sign-out-button.tsx`).
 
@@ -45,9 +66,17 @@ An existing password guest with the same **verified** Google email is linked,
 not duplicated. A guest already linked to a different Firebase uid is rejected
 (`identity_conflict`) rather than silently overwritten.
 
+The migration `20261122120000_staff_google_auth` adds the same link to `users`:
+
+- `firebase_uid` — unique; links the Google identity to one staff/admin account.
+- `auth_provider` — `google` once the account has used the Google button.
+
+Staff accounts are never created by Google sign-in. An administrator provisions
+the row first, and the first Google sign-in binds the uid to it.
+
 ## Error handling
 
-The API returns `{ ok: false, error }` with a specific HTTP status:
+Both endpoints return `{ ok: false, error }` with a specific HTTP status:
 
 | Code | Status | Meaning |
 | ---- | ------ | ------- |
@@ -55,21 +84,26 @@ The API returns `{ ok: false, error }` with a specific HTTP status:
 | `invalid_token` | 401 | Bad signature, issuer, audience, subject |
 | `email_unverified` | 403 | Google email not verified |
 | `provider_not_allowed` | 403 | Not a Google Firebase sign-in |
-| `account_disabled` | 403 | Guest `is_active = false` |
+| `account_disabled` | 403 | Guest/User `is_active = false` |
 | `signup_disabled` | 403 | New guests blocked by `GUEST_ACCOUNTS_ENABLED=false` |
-| `staff_account` | 403 | Email belongs to a staff User; use staff sign-in |
+| `staff_account` | 403 | Staff e-mail used at the guest door; use staff sign-in |
+| `not_provisioned` | 403 | Staff door: no active `users` row uses this Google e-mail |
+| `no_membership` | 403 | Staff door: no active membership (or the wrong organization) |
+| `not_operator` | 403 | Platform door: the account has no `platform_role` |
 | `identity_conflict` | 409 | Email linked to another Firebase identity |
 | `rate_limited` | 429 | Shared login throttle (5-minute window) |
 | `server_error` | 500 | Unexpected failure (details are not leaked) |
 
-The button translates these and the common Firebase popup/domain/network errors
-via `auth.google.error.*` dictionary keys.
+The guest button translates these via `auth.google.error.*` dictionary keys; the
+console buttons use plain English copy (`staff-google-sign-in-button.tsx`).
 
 ## Deliberate boundaries
 
-- Staff accounts stay on the password form. Google sign-in creates **guest**
-  sessions only, so a social login cannot shadow an admin console session.
+- The guest door (`/api/auth/firebase`) still refuses staff e-mails, so a
+  social login can never mint an admin console session by accident.
+- The staff door (`/api/auth/firebase/staff`) only issues **staff** sessions and
+  never creates accounts: no Google user can self-promote into the console.
 - Registration still respects `GUEST_ACCOUNTS_ENABLED`; the Google button is
   hidden on `/signup` when guest accounts are disabled.
-- The API checks `Origin`, requires JSON, caps token length, and reuses the
-  existing login throttle and audit trail.
+- The APIs check `Origin`, require JSON, cap token length, use separate throttle
+  buckets (guest vs staff), and reuse the existing audit trail.

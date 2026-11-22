@@ -56,6 +56,7 @@ const CRUMB_LABELS: Record<string, string> = {
   verification: "Verification",
   analytics: "Analytics",
   activity: "Activity",
+  notifications: "Notifications",
   operators: "Operators",
   hotels: "Properties",
   new: "Onboard",
@@ -139,6 +140,7 @@ export function PlatformShell({
       items: [
         { href: "/platform/analytics", label: "Analytics", icon: BarChart3 },
         { href: "/platform/activity", label: "Activity", icon: Activity },
+        { href: "/platform/notifications", label: "Notifications", icon: Bell },
         { href: "/platform/operators", label: "Operators", icon: Users },
       ],
     },

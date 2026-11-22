@@ -36,6 +36,7 @@ let organizationId = "";
 let staffId = "";
 let inventory: Awaited<ReturnType<typeof loadInventory>>;
 let sent: EmailMessage[] = [];
+let originalNotificationEmail: string | null = null;
 
 function installTransport(options: { fail?: boolean } = {}) {
   sent = [];
@@ -109,8 +110,18 @@ describe("Resend notification workflow", () => {
     inventory = await loadInventory();
     staffId = (await prisma.user.findFirst({ where: { role: "ADMIN" }, select: { id: true } }))!.id;
     process.env.EMAIL_ENABLED = "true";
-    process.env.HOTEL_NOTIFICATION_EMAIL = ADMIN_EMAIL;
     process.env.APP_URL = "https://santohotel.test";
+
+    // Admin alerts follow the hotel's own notification e-mail, not an env var.
+    const hotel = await prisma.hotel.findUnique({
+      where: { id: hotelId },
+      select: { notificationEmail: true },
+    });
+    originalNotificationEmail = hotel?.notificationEmail ?? null;
+    await prisma.hotel.update({
+      where: { id: hotelId },
+      data: { notificationEmail: ADMIN_EMAIL },
+    });
   });
 
   beforeEach(async () => {
@@ -122,7 +133,10 @@ describe("Resend notification workflow", () => {
     await cleanup();
     setEmailTransportForTests(null);
     process.env.EMAIL_ENABLED = "false";
-    delete process.env.HOTEL_NOTIFICATION_EMAIL;
+    await prisma.hotel.update({
+      where: { id: hotelId },
+      data: { notificationEmail: originalNotificationEmail },
+    });
     await prisma.$disconnect();
   });
 

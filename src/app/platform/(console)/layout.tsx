@@ -80,6 +80,12 @@ export default async function PlatformLayout({ children }: { children: React.Rea
       group: "Navigate",
     },
     {
+      href: "/platform/notifications",
+      label: "Notifications",
+      hint: "Delivery inbox across hotels",
+      group: "Navigate",
+    },
+    {
       href: "/platform/operators",
       label: "Operators",
       hint: "Platform team",

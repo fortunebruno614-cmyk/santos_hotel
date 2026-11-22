@@ -10,9 +10,6 @@
  *                               "Santo Hotel <reservations@santohotel.com>"
  *                               Defaults to Resend's test sender.
  *   RESEND_REPLY_TO             Optional reply-to address
- *   HOTEL_NOTIFICATION_EMAIL    Admin recipient(s), comma-separated. When absent
- *                               the hotel profile e-mail and the organization
- *                               admin account are used.
  *   APP_URL                     Public base URL used in email links
  *   EMAIL_ENABLED               false is a kill switch (no sends, no rows)
  */
@@ -56,15 +53,6 @@ export function appUrl(): string {
     process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
     "http://localhost:3000";
   return raw.replace(/\/+$/, "");
-}
-
-/** Comma/semicolon-separated admin override from the environment. */
-export function configuredAdminEmails(): string[] {
-  const raw = process.env.HOTEL_NOTIFICATION_EMAIL ?? process.env.RESEND_ADMIN_EMAIL ?? "";
-  return raw
-    .split(/[,;]/)
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
 }
 
 export function emailTimeoutMs(): number {

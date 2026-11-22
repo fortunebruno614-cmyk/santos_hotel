@@ -4,6 +4,7 @@ import type { SessionPayload } from "@/server/auth/session";
 import { normalizeEmail } from "@/server/auth/validation";
 import { FIREBASE_PROJECT_ID } from "@/lib/firebase/config";
 import { GUEST_ACCOUNTS_ENABLED } from "@/config/auth";
+import { buildStaffSession } from "@/server/auth/staff-session";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -26,7 +27,10 @@ export type FirebaseAuthErrorCode =
   | "account_disabled"
   | "signup_disabled"
   | "staff_account"
-  | "identity_conflict";
+  | "identity_conflict"
+  | "not_provisioned"
+  | "no_membership"
+  | "not_operator";
 
 export class FirebaseAuthError extends Error {
   constructor(readonly code: FirebaseAuthErrorCode) {
@@ -182,9 +186,8 @@ async function findOrCreateGuest(identity: FirebaseIdentity): Promise<{
 /**
  * Turns a verified Google identity into the app's existing guest session.
  *
- * Staff accounts are deliberately kept on the password form: mixing the two
- * principal kinds in one browser would let a Google guest session shadow an
- * admin console session.
+ * Staff e-mails are refused here on purpose: the guest door must never mint an
+ * admin console session. Staff use `signInStaffWithFirebase` at their own door.
  */
 export async function signInGuestWithFirebase(identity: FirebaseIdentity) {
   const staff = await prisma.user.findUnique({
@@ -203,4 +206,83 @@ export async function signInGuestWithFirebase(identity: FirebaseIdentity) {
   };
 
   return { payload, guest, created };
+}
+
+export type StaffSignInPortal = "tenant" | "platform";
+
+/**
+ * Turns a verified Google identity into a staff/admin session.
+ *
+ * Unlike the guest door this never creates an account: an administrator must
+ * already have provisioned the `users` row. The first successful Google sign-in
+ * binds the Firebase uid to that row; later sign-ins must present the same uid,
+ * so a re-created Google identity cannot silently take over the account.
+ *
+ * `portal` decides which membership is required. An organization-branded door
+ * (`/h/[orgSlug]/login`) additionally proves membership of *that* organization;
+ * the slug only selects the door, exactly as in the password action.
+ */
+export async function signInStaffWithFirebase(
+  identity: FirebaseIdentity,
+  options: { portal?: StaffSignInPortal; orgSlug?: string | null } = {},
+) {
+  const portal = options.portal ?? "tenant";
+  const orgSlug = options.orgSlug?.trim() || null;
+
+  const linked = await prisma.user.findUnique({ where: { firebaseUid: identity.uid } });
+
+  let account = linked;
+  if (!account) {
+    const byEmail = await prisma.user.findUnique({ where: { email: identity.email } });
+    if (!byEmail) throw new FirebaseAuthError("not_provisioned");
+    // A different Google identity already owns this staff e-mail. Never
+    // silently re-link it — an administrator has to resolve the conflict.
+    if (byEmail.firebaseUid && byEmail.firebaseUid !== identity.uid) {
+      throw new FirebaseAuthError("identity_conflict");
+    }
+    account = byEmail;
+  }
+  if (!account.isActive) throw new FirebaseAuthError("account_disabled");
+
+  // Prove the door before touching the row, so a rejected attempt cannot
+  // refresh last_login_at or bind a Firebase identity.
+  let tenantOrgId: string | undefined;
+  if (portal === "platform") {
+    if (!account.platformRole) throw new FirebaseAuthError("not_operator");
+  } else {
+    if (orgSlug) {
+      const organization = await prisma.organization.findFirst({
+        where: { slug: orgSlug, status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (!organization) throw new FirebaseAuthError("no_membership");
+      tenantOrgId = organization.id;
+    }
+
+    const membership = await prisma.organizationMember.findFirst({
+      where: {
+        userId: account.id,
+        status: "ACTIVE",
+        organization: { status: "ACTIVE" },
+        ...(tenantOrgId ? { organizationId: tenantOrgId } : {}),
+      },
+      orderBy: { createdAt: "asc" },
+      select: { organizationId: true },
+    });
+    if (!membership) throw new FirebaseAuthError("no_membership");
+    tenantOrgId = membership.organizationId;
+  }
+
+  const user = await prisma.user.update({
+    where: { id: account.id },
+    data: {
+      firebaseUid: identity.uid,
+      authProvider: "google",
+      lastLoginAt: new Date(),
+    },
+  });
+
+  const payload = await buildStaffSession(user);
+  if (tenantOrgId) payload.orgId = tenantOrgId;
+  return { payload, user };
 }

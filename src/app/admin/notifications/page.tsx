@@ -6,9 +6,11 @@ import {
   TableShell,
 } from "@/components/admin/ui";
 import { Permissions } from "@/server/auth/roles";
-import { configuredAdminEmails, resendFromEmail } from "@/config/email";
+import { resendFromEmail } from "@/config/email";
+import { prisma } from "@/lib/prisma";
 import { getConsoleContext } from "@/server/console/context";
 import { listRecentNotifications } from "@/server/notifications/service";
+import { NotificationEmailForm } from "./notification-email-form";
 import { NotificationTestForm } from "./notification-test-form";
 
 function formatDate(date: Date): string {
@@ -24,8 +26,14 @@ function formatDate(date: Date): string {
 /** Email delivery log (admin only): what was sent, skipped or failed. */
 export default async function AdminNotificationsPage() {
   const { session, hotel } = await getConsoleContext(Permissions.MANAGE_SETTINGS);
-  const notifications = await listRecentNotifications(hotel.id, 50);
-  const defaultRecipient = configuredAdminEmails()[0] ?? session.email ?? null;
+  const [notifications, contact] = await Promise.all([
+    listRecentNotifications(hotel.id, 50),
+    prisma.hotel.findUnique({
+      where: { id: hotel.id },
+      select: { notificationEmail: true },
+    }),
+  ]);
+  const defaultRecipient = contact?.notificationEmail ?? session.email ?? null;
   const usingTestSender = resendFromEmail().includes("onboarding@resend.dev");
 
   return (
@@ -42,6 +50,8 @@ export default async function AdminNotificationsPage() {
           guests.
         </Notice>
       )}
+
+      <NotificationEmailForm initialEmail={contact?.notificationEmail ?? ""} />
 
       <NotificationTestForm defaultEmail={defaultRecipient} />
 
