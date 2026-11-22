@@ -89,11 +89,15 @@ want to pay, cancel, or ask the hotel a question.
 
 ### Step 6: Pay
 
-On the confirmation page, click **Pay now**.
+On the confirmation page, choose how you want to pay.
 
-- On a practice/test setup, **Pay now** pretends the payment worked.
+- **Pay now** uses a card.
+- **Pay by bank transfer** sends the money straight from a bank account.
+  For real payments, the safe payment page shows the hotel's bank details and a
+  reference to include with the transfer. The booking is marked **paid** only
+  after the money actually arrives.
+- In practice/test mode, both buttons pretend the payment worked.
 - **Simulate declined card** pretends the card failed — this is only for testing.
-- In real life, **Pay now** takes you to a safe payment page (Paystack or Stripe).
 
 When payment works, the page will say the reservation is **paid in full**.
 If you do not pay, the room is **held** but not fully confirmed yet.

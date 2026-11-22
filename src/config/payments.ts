@@ -49,6 +49,17 @@
  *       When a booking is cancelled, automatically refund any captured
  *       (PAID / PARTIALLY_REFUNDED) payments. false = money stays captured and
  *       staff refund manually from the reservation page.
+ *
+ *   PAYSTACK_CHANNELS        (#4, default "card,bank_transfer")
+ *       Comma-separated Paystack hosted-checkout channels. Bank transfer must
+ *       also be enabled in the Paystack dashboard, or Paystack hides it.
+ *
+ *   STRIPE_PAYMENT_METHODS   (#4, default "card,customer_balance")
+ *       Stripe Checkout methods. `customer_balance` is manual bank transfer;
+ *       it is dropped automatically for currencies Stripe cannot transfer in.
+ *
+ *   STRIPE_BANK_TRANSFER_EU_COUNTRY (#4, default "DE")
+ *       SEPA country whose IBAN Stripe displays for EU bank transfers.
  */
 
 function envString(raw: string | undefined, fallback: string): string {
@@ -59,6 +70,85 @@ function envString(raw: string | undefined, fallback: string): string {
 export const PAYMENT_PROVIDER = envString(process.env.PAYMENT_PROVIDER, "mock").toLowerCase();
 
 export const REFUND_ON_CANCELLATION = process.env.REFUND_ON_CANCELLATION !== "false";
+
+/** Comma-separated env list → trimmed, lower-cased, de-duplicated values. */
+function envList(raw: string | undefined, fallback: string): string[] {
+  const source = raw?.trim() ? raw : fallback;
+  return [...new Set(source.split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean))];
+}
+
+// ---------------------------------------------------------------------------
+// Payment methods (card + bank transfer)
+// ---------------------------------------------------------------------------
+
+/**
+ * Channels Paystack accepts on `/transaction/initialize`. `bank_transfer` is
+ * the "Pay with bank transfer" option on the hosted checkout; the account must
+ * also have Bank Transfer enabled in the Paystack dashboard.
+ */
+export const PAYSTACK_SUPPORTED_CHANNELS = [
+  "card",
+  "bank",
+  "bank_transfer",
+  "ussd",
+  "qr",
+  "eft",
+  "mobile_money",
+] as const;
+
+export type PaystackChannel = (typeof PAYSTACK_SUPPORTED_CHANNELS)[number];
+
+/** Hosted-checkout channels. Override with PAYSTACK_CHANNELS=card,bank_transfer. */
+export function paystackChannels(): PaystackChannel[] {
+  const configured = envList(process.env.PAYSTACK_CHANNELS, "card,bank_transfer");
+  const valid = configured.filter((entry): entry is PaystackChannel =>
+    (PAYSTACK_SUPPORTED_CHANNELS as readonly string[]).includes(entry),
+  );
+  return valid.length > 0 ? valid : ["card"];
+}
+
+/**
+ * Stripe bank-transfer types for `customer_balance`, keyed by the currency
+ * Stripe actually charges in (STRIPE_CHARGE_CURRENCY, not the hotel currency).
+ * Stripe supports manual bank transfer for these markets only.
+ */
+export const STRIPE_BANK_TRANSFER_TYPES = {
+  USD: "us_bank_transfer",
+  EUR: "eu_bank_transfer",
+  GBP: "gb_bank_transfer",
+  JPY: "jp_bank_transfer",
+  MXN: "mx_bank_transfer",
+} as const;
+
+export type StripeBankTransferType =
+  (typeof STRIPE_BANK_TRANSFER_TYPES)[keyof typeof STRIPE_BANK_TRANSFER_TYPES];
+
+export function stripeBankTransferType(currency: string): StripeBankTransferType | null {
+  const code = currency.trim().toUpperCase();
+  return (
+    STRIPE_BANK_TRANSFER_TYPES[code as keyof typeof STRIPE_BANK_TRANSFER_TYPES] ?? null
+  );
+}
+
+/** SEPA country whose IBAN Stripe shows to EU bank-transfer customers. */
+export function stripeEuBankTransferCountry(): string {
+  return envString(process.env.STRIPE_BANK_TRANSFER_EU_COUNTRY, "DE").toUpperCase();
+}
+
+/**
+ * Checkout payment methods. `customer_balance` is Stripe's manual bank-transfer
+ * flow; it is only offered when the charge currency has a bank-transfer type.
+ * Override with STRIPE_PAYMENT_METHODS=card,customer_balance.
+ */
+export function stripePaymentMethods(currency: string): string[] {
+  const configured = envList(process.env.STRIPE_PAYMENT_METHODS, "card,customer_balance");
+  const valid = configured.filter((entry) => entry === "card" || entry === "customer_balance");
+  const methods = valid.length > 0 ? valid : ["card"];
+  if (methods.includes("customer_balance") && !stripeBankTransferType(currency)) {
+    return methods.filter((entry) => entry !== "customer_balance");
+  }
+  return methods;
+}
 
 // ---------------------------------------------------------------------------
 // Paystack (real Naira gateway)

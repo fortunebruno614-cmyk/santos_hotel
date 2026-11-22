@@ -12,6 +12,10 @@ import {
   getStripeWebhookSecret,
   getWebhookSecret,
   paystackCallbackUrl,
+  paystackChannels,
+  stripeBankTransferType,
+  stripeEuBankTransferCountry,
+  stripePaymentMethods,
 } from "@/config/payments";
 import { conversionRate, USD_TO_NGN_RATE } from "@/lib/currency";
 import { money, moneyString, type Money } from "@/server/pricing/model";
@@ -285,6 +289,9 @@ export const paystackProvider: PaymentProvider = {
         // suffix keeps a retry from colliding with an older transaction.
         reference: `${bookingReference}-${randomBytes(5).toString("hex")}`,
         callback_url: paystackCallbackUrl(),
+        // Card + bank transfer by default. The dashboard must also enable the
+        // channel; `bank_transfer` shows Paystack's transfer/virtual-account UI.
+        channels: paystackChannels(),
         metadata: { bookingId, bookingReference },
       },
     });
@@ -472,6 +479,36 @@ function stripePaymentIntentId(session: Stripe.Checkout.Session): string | null 
   return typeof value === "string" ? value : value.id;
 }
 
+/**
+ * Stripe bank transfer needs a Customer on the Checkout Session, otherwise it
+ * refuses to show the transfer instructions. One customer per booking keeps
+ * the transfer reference tidy; the idempotency key makes a retried checkout
+ * reuse the same customer instead of creating duplicates.
+ */
+async function stripeCustomerForBooking(input: {
+  bookingId: string;
+  bookingReference: string;
+  email?: string | null;
+}): Promise<string> {
+  try {
+    const customer = await stripeClient().customers.create(
+      {
+        email: input.email ?? undefined,
+        metadata: {
+          bookingId: input.bookingId,
+          bookingReference: input.bookingReference,
+        },
+      },
+      { idempotencyKey: `checkout-customer-${input.bookingId}` },
+    );
+    return customer.id;
+  } catch (error) {
+    throw new PaymentProviderRequestError(
+      `Stripe customer creation failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+  }
+}
+
 export const stripeProvider: PaymentProvider = {
   id: "stripe",
   webhookSignatureHeaders: ["stripe-signature"],
@@ -483,6 +520,20 @@ export const stripeProvider: PaymentProvider = {
   async createIntent({ amount, currency, bookingReference, bookingId, customerEmail }) {
     const charge = stripeCharge(amount, currency);
     const base = appBaseUrl();
+
+    // Dynamic methods: this filter only offers methods the Stripe account has
+    // enabled in the dashboard. `customer_balance` is manual bank transfer.
+    const methods = stripePaymentMethods(charge.currency);
+    const bankTransfer = methods.includes("customer_balance")
+      ? stripeBankTransferType(charge.currency)
+      : null;
+    const customerId = bankTransfer
+      ? await stripeCustomerForBooking({
+          bookingId,
+          bookingReference,
+          email: customerEmail,
+        })
+      : null;
 
     let session: Stripe.Checkout.Session;
     try {
@@ -496,10 +547,30 @@ export const stripeProvider: PaymentProvider = {
           hotelAmount: moneyString(amount),
           hotelCurrency: currency.toUpperCase(),
         },
-        customer_email:
-          customerEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customerEmail)
-            ? customerEmail
-            : undefined,
+        allowed_payment_method_types:
+          methods as Stripe.Checkout.SessionCreateParams.AllowedPaymentMethodType[],
+        ...(customerId
+          ? {
+              customer: customerId,
+              payment_method_options: {
+                customer_balance: {
+                  funding_type: "bank_transfer",
+                  bank_transfer: {
+                    type: bankTransfer!,
+                    ...(bankTransfer === "eu_bank_transfer"
+                      ? {
+                          eu_bank_transfer: {
+                            country: stripeEuBankTransferCountry(),
+                          },
+                        }
+                      : {}),
+                  },
+                },
+              } as Stripe.Checkout.SessionCreateParams.PaymentMethodOptions,
+            }
+          : customerEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customerEmail)
+            ? { customer_email: customerEmail }
+            : {}),
         line_items: [
           {
             quantity: 1,

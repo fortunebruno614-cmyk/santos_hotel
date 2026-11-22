@@ -14,6 +14,11 @@ import {
 } from "@/server/booking/service";
 import { prisma } from "@/lib/prisma";
 import { getPaymentProvider } from "@/server/payments/provider";
+import {
+  paystackChannels,
+  stripePaymentMethods,
+  STRIPE_CHARGE_CURRENCY,
+} from "@/config/payments";
 import { displayCurrency } from "@/server/currency/display";
 import { fallbackImageForSlug, formatMoney } from "@/lib/hotel";
 import { getT } from "@/server/locale/display";
@@ -46,6 +51,13 @@ export default async function PayPage({ params }: { params: Promise<{ reference:
   const paid = detail.paymentStatus === "PAID";
   const cancelled = detail.bookingStatus === "CANCELLED";
   const payable = !paid && !cancelled;
+
+  const provider = getPaymentProvider();
+  const bankTransfer =
+    provider.id === "mock" ||
+    (provider.id === "paystack" && paystackChannels().includes("bank_transfer")) ||
+    (provider.id === "stripe" &&
+      stripePaymentMethods(STRIPE_CHARGE_CURRENCY).includes("customer_balance"));
 
   const type = detail.rooms[0]
     ? await prisma.roomType.findFirst({
@@ -116,7 +128,8 @@ export default async function PayPage({ params }: { params: Promise<{ reference:
               <PayButtons
                 bookingId={detail.id}
                 reference={detail.bookingReference}
-                provider={getPaymentProvider().id}
+                provider={provider.id}
+                bankTransfer={bankTransfer}
               />
             </>
           ) : (

@@ -214,7 +214,9 @@ export const InitiatePaymentSchema = z.object({
 
 export const MockCompleteSchema = z.object({
   bookingId: z.string().uuid(),
-  outcome: z.enum(["succeeded", "failed"]),
+  // "bank_transfer" is the mock's practice transfer: it settles immediately so
+  // the post-payment flow can be exercised without a real bank.
+  outcome: z.enum(["succeeded", "failed", "bank_transfer"]),
 });
 
 export const RefundSchema = z.object({

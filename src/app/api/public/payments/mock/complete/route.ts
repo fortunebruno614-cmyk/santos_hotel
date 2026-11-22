@@ -59,7 +59,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "internal" }, { status: 500 });
     }
     const { rawBody, signature } = provider.signWebhookEvent({
-      type: outcome === "succeeded" ? "payment.succeeded" : "payment.failed",
+      // A practice bank transfer settles like a successful card payment.
+      type: outcome === "failed" ? "payment.failed" : "payment.succeeded",
       provider: provider.id,
       providerReference: reference,
       amount: initiated.payment.amount,

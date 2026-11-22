@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard } from "lucide-react";
+import { CreditCard, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/hotel/locale-provider";
 
@@ -15,10 +15,12 @@ export function PayButtons({
   bookingId,
   reference,
   provider,
+  bankTransfer,
 }: {
   bookingId: string;
   reference: string;
   provider: string;
+  bankTransfer: boolean;
 }) {
   const router = useRouter();
   const t = useT();
@@ -28,7 +30,7 @@ export function PayButtons({
 
   const confirmationPath = `/booking/confirmation?ref=${encodeURIComponent(reference)}`;
 
-  async function completeMock(outcome: "succeeded" | "failed") {
+  async function completeMock(outcome: "succeeded" | "failed" | "bank_transfer") {
     setBusy(true);
     setError(null);
     try {
@@ -102,6 +104,7 @@ export function PayButtons({
             {busy ? t("pay.processing") : t("pay.now")}
           </Button>
         </div>
+        {bankTransfer && <p className="text-muted-foreground text-sm">{t("pay.methodsNote")}</p>}
         {error && <p className="form-error">{error}</p>}
         <p className="text-muted-foreground text-sm">{t("pay.note")}</p>
       </div>
@@ -115,6 +118,17 @@ export function PayButtons({
           <CreditCard />
           {busy ? t("pay.processing") : t("pay.now")}
         </Button>
+        {bankTransfer && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => completeMock("bank_transfer")}
+            disabled={busy}
+          >
+            <Landmark />
+            {t("pay.bankTransfer")}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -124,6 +138,9 @@ export function PayButtons({
           {t("pay.simulateDecline")}
         </Button>
       </div>
+      {bankTransfer && (
+        <p className="text-muted-foreground text-sm">{t("pay.bankTransferHint")}</p>
+      )}
       {error && <p className="form-error">{error}</p>}
     </div>
   );
