@@ -8,6 +8,7 @@ Single-tenant hotel booking web application: public guest side (search → view 
 - PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)
 - Tailwind CSS 4
 - ESLint
+- Flutter 3.50 Android app (`mobile/`) — Riverpod, GoRouter, Dio, Material 3
 
 ## Quick start
 
@@ -22,6 +23,25 @@ npm run dev              # http://localhost:3000
 ```
 
 Full instructions (Docker DB, Prisma 7 notes, scripts): [docs/setup.md](docs/setup.md).
+
+## Mobile app
+
+`mobile/` is a native Flutter Android client for the same backend: guest search,
+room detail, checkout, payment, accounts and a staff operations portal. It calls
+the existing public/staff APIs; no database or booking rules were changed. A
+small read-only `/api/mobile/**` layer supplies JSON versions of the pages.
+
+See [mobile/README.md](mobile/README.md) for features, architecture, the emulator
+/ LAN address setup, testing and APK instructions.
+
+```bash
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter run                 # backend on http://10.0.2.2:3000 by default
+flutter build apk --release --dart-define=API_BASE_URL=https://your-domain.com
+```
 
 ## Tests
 

@@ -86,6 +86,13 @@ export const ACCESS_RULES: AccessRule[] = [
   // --- API: public ---
   open("/api/auth"),
   open("/api/public"),
+  // Flutter mobile client (read-only catalogue + claim/session-checked booking
+  // detail). The handlers themselves enforce claim/session ownership.
+  open("/api/mobile/health"),
+  open("/api/mobile/catalog"),
+  open("/api/mobile/availability"),
+  open("/api/mobile/rooms"),
+  open("/api/mobile/bookings"),
 
   // --- API: guest-only (never accepts a guest id from the request) ---
   guest("/api/account"),
@@ -113,6 +120,7 @@ export const ACCESS_RULES: AccessRule[] = [
   staff("/api/admin", [AppRole.ADMIN]),
 
   // --- API: staff + admin ---
+  staff("/api/mobile/staff", [AppRole.STAFF, AppRole.ADMIN]),
   staff("/api/staff/bookings", [AppRole.STAFF, AppRole.ADMIN], "MANAGE_RESERVATIONS"),
   staff("/api/staff/payments", [AppRole.STAFF, AppRole.ADMIN], "MANAGE_PAYMENTS"),
   staff("/api/staff/rooms", [AppRole.STAFF, AppRole.ADMIN], "MANAGE_ROOMS"),

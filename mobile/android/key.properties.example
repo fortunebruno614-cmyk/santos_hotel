@@ -1,0 +1,6 @@
+# Copy to android/key.properties and fill in with your own private keystore.
+# NEVER commit key.properties or the .jks/.keystore file.
+storePassword=change-me
+keyPassword=change-me
+keyAlias=santo
+storeFile=C:/secure/santo-upload.jks
