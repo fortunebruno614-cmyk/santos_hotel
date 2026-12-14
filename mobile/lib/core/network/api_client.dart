@@ -67,15 +67,47 @@ class ApiClient {
     Map<String, dynamic>? query,
     CancelToken? cancelToken,
   }) async {
-    try {
-      final response = await _dio.get<dynamic>(
-        path,
-        queryParameters: query,
-        cancelToken: cancelToken,
-      );
-      return response.data as T;
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
+    var attempt = 0;
+    while (true) {
+      try {
+        final response = await _dio.get<dynamic>(
+          path,
+          queryParameters: query,
+          cancelToken: cancelToken,
+        );
+        return response.data as T;
+      } on DioException catch (error) {
+        // GETs are idempotent: ride out a flaky Wi-Fi/mobile handover or a
+        // transient 5xx before surfacing the error. POSTs are never retried so
+        // a booking or payment cannot be created twice.
+        if (attempt < 2 &&
+            !CancelToken.isCancel(error) &&
+            _isRetryable(error)) {
+          attempt++;
+          await Future<void>.delayed(Duration(milliseconds: 350 * attempt));
+          continue;
+        }
+        throw ApiException.fromDio(error);
+      }
+    }
+  }
+
+  static bool _isRetryable(DioException error) {
+    switch (error.type) {
+      // A connect/receive timeout means the host is unreachable or not
+      // answering (wrong base URL, server down). Retrying those only triples
+      // the wait before the guest sees an error, so fail fast and let the
+      // user's Retry button decide. Connection refused/reset, on the other
+      // hand, usually clears in milliseconds and is worth one more try.
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+        return false;
+      case DioExceptionType.connectionError:
+        return true;
+      default:
+        final status = error.response?.statusCode ?? 0;
+        return status >= 500;
     }
   }
 

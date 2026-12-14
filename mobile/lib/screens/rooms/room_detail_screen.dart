@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,257 +119,261 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         final price = availableRoom?.price?.nightlyRate ?? room.basePrice;
 
         return Scaffold(
-          body: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 340,
-                pinned: true,
-                stretch: true,
-                leading: _CircleButton(
-                  icon: Icons.arrow_back_rounded,
-                  onTap: () =>
-                      context.canPop() ? context.pop() : context.go('/rooms'),
-                ),
-                actions: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: _CircleButton(
-                      icon: Icons.open_in_full_rounded,
-                      onTap: () => _openGallery(images, _galleryIndex),
-                    ),
+          body: PageBody(
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  expandedHeight: 340,
+                  pinned: true,
+                  stretch: true,
+                  leading: _CircleButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () =>
+                        context.canPop() ? context.pop() : context.go('/rooms'),
                   ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      PageView.builder(
-                        controller: _galleryController,
-                        itemCount: images.length,
-                        onPageChanged: (index) =>
-                            setState(() => _galleryIndex = index),
-                        itemBuilder: (context, index) => GestureDetector(
-                          onTap: () => _openGallery(images, index),
-                          child: AppImage(path: images[index]),
-                        ),
+                  actions: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _CircleButton(
+                        icon: Icons.open_in_full_rounded,
+                        onTap: () => _openGallery(images, _galleryIndex),
                       ),
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 120,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Color(0xAA000000)],
-                            ),
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        PageView.builder(
+                          controller: _galleryController,
+                          itemCount: images.length,
+                          onPageChanged: (index) =>
+                              setState(() => _galleryIndex = index),
+                          itemBuilder: (context, index) => GestureDetector(
+                            onTap: () => _openGallery(images, index),
+                            child: AppImage(path: images[index]),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 18,
-                        left: 0,
-                        right: 0,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(
-                            images.length,
-                            (index) => AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              width: _galleryIndex == index ? 18 : 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: _galleryIndex == index
-                                    ? Colors.white
-                                    : Colors.white54,
-                                borderRadius: BorderRadius.circular(10),
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 120,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Color(0xAA000000)],
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            room.isSuite
-                                ? 'THE SUITE COLLECTION'
-                                : 'YOUR PERSONAL RETREAT',
-                            style: context.text.labelSmall?.copyWith(
-                              color: AppColors.gold,
-                              letterSpacing: 1.8,
-                            ),
-                          ),
-                          const Spacer(),
-                          AppPill(
-                            label: '${room.totalRooms} rooms',
-                            icon: Icons.meeting_room_outlined,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(room.name, style: context.text.displaySmall),
-                      const SizedBox(height: 10),
-                      Text(
-                        room.description.isEmpty
-                            ? 'A thoughtfully considered space to unwind and feel at home.'
-                            : room.description,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: context.colors.onSurfaceVariant,
-                          height: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          _Spec(
-                            icon: Icons.people_outline_rounded,
-                            label: '${room.maxAdults} guests',
-                          ),
-                          _Spec(icon: Icons.bed_outlined, label: room.bed),
-                          const _Spec(
-                            icon: Icons.bathtub_outlined,
-                            label: 'En-suite',
-                          ),
-                          _Spec(
-                            icon: Icons.child_care_outlined,
-                            label:
-                                '${room.maxChildren} ${room.maxChildren == 1 ? 'child' : 'children'}',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      _AvailabilityCard(
-                        stay: _stay,
-                        loading: listing?.isLoading ?? false,
-                        availableCount: availableCount,
-                        requested: _stay?.rooms ?? 0,
-                        nightlyPrice: price,
-                        currency: data.hotel.currency,
-                        displayCurrency: ref.watch(displayCurrencyProvider),
-                        nights: _stay == null
-                            ? 0
-                            : Dates.nights(_stay!.checkIn, _stay!.checkOut),
-                        stayTotal: availableRoom?.price?.stayTotal,
-                        onChangeDates: _chooseDates,
-                      ),
-                      const SizedBox(height: 28),
-                      Text('The space', style: context.text.headlineSmall),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Settle into ${room.name}, where natural materials, soft light and thoughtful details create an easy sense of calm. '
-                        'Every room is designed for the way you want to stay — whether that is a quiet morning, a long bath, or a slow evening in.',
-                        style: context.text.bodyMedium?.copyWith(
-                          color: context.colors.onSurfaceVariant,
-                          height: 1.65,
-                        ),
-                      ),
-                      if (room.amenities.isNotEmpty) ...[
-                        const SizedBox(height: 28),
-                        Text('Comforts', style: context.text.headlineSmall),
-                        const SizedBox(height: 12),
-                        ...room.amenities.map(
-                          (amenity) => Padding(
-                            padding: const EdgeInsets.only(bottom: 11),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: context.colors.primary.withValues(
-                                      alpha: 0.08,
-                                    ),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    _amenityIcon(amenity),
-                                    size: 18,
-                                    color: context.colors.primary,
-                                  ),
+                        Positioned(
+                          bottom: 18,
+                          left: 0,
+                          right: 0,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              images.length,
+                              (index) => AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 3,
                                 ),
-                                const SizedBox(width: 12),
-                                Text(amenity, style: context.text.bodyMedium),
-                              ],
+                                width: _galleryIndex == index ? 18 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: _galleryIndex == index
+                                      ? Colors.white
+                                      : Colors.white54,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ],
-                      const SizedBox(height: 22),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: context.colors.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: context.colors.outline),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  color: context.colors.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'The hotel',
-                                  style: context.text.titleMedium,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
                             Text(
-                              data.hotel.address,
-                              style: context.text.bodySmall,
+                              room.isSuite
+                                  ? 'THE SUITE COLLECTION'
+                                  : 'YOUR PERSONAL RETREAT',
+                              style: context.text.labelSmall?.copyWith(
+                                color: AppColors.gold,
+                                letterSpacing: 1.8,
+                              ),
                             ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: InfoRow(
-                                    label: 'Check-in',
-                                    value: 'From ${data.hotel.checkInTime}',
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: InfoRow(
-                                    label: 'Check-out',
-                                    value: 'By ${data.hotel.checkOutTime}',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            OutlinedButton.icon(
-                              onPressed: () => _openDirections(data.hotel),
-                              icon: const Icon(Icons.map_outlined, size: 18),
-                              label: const Text('Open directions'),
+                            const Spacer(),
+                            AppPill(
+                              label: '${room.totalRooms} rooms',
+                              icon: Icons.meeting_room_outlined,
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Text(room.name, style: context.text.displaySmall),
+                        const SizedBox(height: 10),
+                        Text(
+                          room.description.isEmpty
+                              ? 'A thoughtfully considered space to unwind and feel at home.'
+                              : room.description,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                            height: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            _Spec(
+                              icon: Icons.people_outline_rounded,
+                              label: '${room.maxAdults} guests',
+                            ),
+                            _Spec(icon: Icons.bed_outlined, label: room.bed),
+                            const _Spec(
+                              icon: Icons.bathtub_outlined,
+                              label: 'En-suite',
+                            ),
+                            _Spec(
+                              icon: Icons.child_care_outlined,
+                              label:
+                                  '${room.maxChildren} ${room.maxChildren == 1 ? 'child' : 'children'}',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        _AvailabilityCard(
+                          stay: _stay,
+                          loading: listing?.isLoading ?? false,
+                          availableCount: availableCount,
+                          requested: _stay?.rooms ?? 0,
+                          nightlyPrice: price,
+                          currency: data.hotel.currency,
+                          displayCurrency: ref.watch(displayCurrencyProvider),
+                          nights: _stay == null
+                              ? 0
+                              : Dates.nights(_stay!.checkIn, _stay!.checkOut),
+                          stayTotal: availableRoom?.price?.stayTotal,
+                          onChangeDates: _chooseDates,
+                        ),
+                        const SizedBox(height: 28),
+                        Text('The space', style: context.text.headlineSmall),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Settle into ${room.name}, where natural materials, soft light and thoughtful details create an easy sense of calm. '
+                          'Every room is designed for the way you want to stay — whether that is a quiet morning, a long bath, or a slow evening in.',
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                            height: 1.65,
+                          ),
+                        ),
+                        if (room.amenities.isNotEmpty) ...[
+                          const SizedBox(height: 28),
+                          Text('Comforts', style: context.text.headlineSmall),
+                          const SizedBox(height: 12),
+                          ...room.amenities.map(
+                            (amenity) => Padding(
+                              padding: const EdgeInsets.only(bottom: 11),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: context.colors.primary.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      _amenityIcon(amenity),
+                                      size: 18,
+                                      color: context.colors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(amenity, style: context.text.bodyMedium),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 22),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: context.colors.surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: context.colors.outline),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    color: context.colors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'The hotel',
+                                    style: context.text.titleMedium,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                data.hotel.address,
+                                style: context.text.bodySmall,
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: InfoRow(
+                                      label: 'Check-in',
+                                      value: 'From ${data.hotel.checkInTime}',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: InfoRow(
+                                      label: 'Check-out',
+                                      value: 'By ${data.hotel.checkOutTime}',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: () => _openDirections(data.hotel),
+                                icon: const Icon(Icons.map_outlined, size: 18),
+                                label: const Text('Open directions'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           bottomNavigationBar: Container(
             decoration: BoxDecoration(

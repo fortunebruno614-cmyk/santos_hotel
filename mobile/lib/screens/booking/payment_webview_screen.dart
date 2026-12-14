@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/network/api_exception.dart';
@@ -31,6 +32,12 @@ class _PaymentWebViewScreenState extends ConsumerState<PaymentWebViewScreen> {
   bool _completed = false;
   int _progress = 0;
   String? _error;
+  Uri? _externalUri;
+  bool _externalLaunchFailed = false;
+
+  /// webview_flutter only ships an Android implementation here. Windows opens
+  /// the hosted checkout in the default browser and asks the guest to confirm.
+  bool get _supportsEmbeddedWebView => Platform.isAndroid;
 
   @override
   void initState() {
@@ -70,6 +77,15 @@ class _PaymentWebViewScreenState extends ConsumerState<PaymentWebViewScreen> {
       }
 
       final uri = api.resolve(url);
+
+      if (!_supportsEmbeddedWebView) {
+        _externalUri = uri;
+        await _openExternal(uri);
+        if (!mounted) return;
+        setState(() => _loading = false);
+        return;
+      }
+
       await _seedWebViewCookies(uri);
 
       final controller = WebViewController()
@@ -130,6 +146,17 @@ class _PaymentWebViewScreenState extends ConsumerState<PaymentWebViewScreen> {
         _loading = false;
         _error = 'The payment page could not be opened.';
       });
+    }
+  }
+
+  Future<void> _openExternal(Uri uri) async {
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      setState(() => _externalLaunchFailed = !opened);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _externalLaunchFailed = true);
     }
   }
 
@@ -228,6 +255,69 @@ class _PaymentWebViewScreenState extends ConsumerState<PaymentWebViewScreen> {
                         child: const Text('Back to reservation'),
                       ),
                     ],
+                  ),
+                ),
+              )
+            : _externalUri != null
+            ? Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(28),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 40,
+                          color: context.colors.primary,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Complete your payment',
+                          textAlign: TextAlign.center,
+                          style: context.text.titleLarge,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Your browser is opening the secure checkout page. '
+                          'Finish the payment there, then come back to this '
+                          'screen and tap below to check the result.',
+                          textAlign: TextAlign.center,
+                          style: context.text.bodyMedium,
+                        ),
+                        if (_externalLaunchFailed) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'We could not open your browser automatically. '
+                            'Copy this link into any browser:',
+                            textAlign: TextAlign.center,
+                            style: context.text.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          SelectableText(
+                            _externalUri.toString(),
+                            textAlign: TextAlign.center,
+                            style: context.text.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        FilledButton.icon(
+                          onPressed: () => _openExternal(_externalUri!),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                          label: const Text('Open checkout page'),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                          onPressed: _start,
+                          child: const Text('I have paid — check status'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('Back to reservation'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )

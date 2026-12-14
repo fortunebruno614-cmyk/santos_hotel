@@ -8,6 +8,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/responsive.dart';
 import '../../models/staff.dart';
 import '../../providers/app_providers.dart';
 
@@ -89,77 +90,95 @@ class _StaffPaymentsScreenState extends ConsumerState<StaffPaymentsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: TextField(
-              controller: _search,
-              decoration: const InputDecoration(
-                hintText: 'Search booking reference',
-                prefixIcon: Icon(Icons.search_rounded),
+      body: PageBody(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: TextField(
+                controller: _search,
+                decoration: const InputDecoration(
+                  hintText: 'Search booking reference',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 54,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              itemCount: _statuses.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 7),
-              itemBuilder: (context, index) {
-                final status = _statuses[index];
-                final selected = _status == status;
-                return ChoiceChip(
-                  label: Text(
-                    status == 'ALL' ? 'All' : StatusChip(status: status).label,
-                  ),
-                  selected: selected,
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    setState(() => _status = status);
-                    _load();
-                  },
-                  labelStyle: context.text.labelSmall?.copyWith(
-                    color: selected
-                        ? context.colors.onPrimary
-                        : context.colors.onSurface,
-                    letterSpacing: 0,
-                  ),
-                  selectedColor: context.colors.primary,
-                  backgroundColor: context.colors.surface,
-                  side: BorderSide(color: context.colors.outline),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? ErrorView(message: _error!, onRetry: _load)
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: _rows.length,
-                      itemBuilder: (context, index) {
-                        final row = _rows[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _PaymentTile(
-                            row: row,
-                            displayCurrency: displayCurrency,
-                            onTap: () => _openPayment(row),
-                          ),
-                        );
-                      },
+            SizedBox(
+              height: 54,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                itemCount: _statuses.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 7),
+                itemBuilder: (context, index) {
+                  final status = _statuses[index];
+                  final selected = _status == status;
+                  return ChoiceChip(
+                    label: Text(
+                      status == 'ALL'
+                          ? 'All'
+                          : StatusChip(status: status).label,
                     ),
-                  ),
-          ),
-        ],
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _status = status);
+                      _load();
+                    },
+                    labelStyle: context.text.labelSmall?.copyWith(
+                      color: selected
+                          ? context.colors.onPrimary
+                          : context.colors.onSurface,
+                      letterSpacing: 0,
+                    ),
+                    selectedColor: context.colors.primary,
+                    backgroundColor: context.colors.surface,
+                    side: BorderSide(color: context.colors.outline),
+                  );
+                },
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? ErrorView(message: _error!, onRetry: _load)
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: _rows.isEmpty
+                          ? ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              children: const [
+                                EmptyState(
+                                  icon: Icons.receipt_long_outlined,
+                                  title: 'No payments yet',
+                                  message:
+                                      'Payments taken at reception will '
+                                      'appear here. Pull down to refresh.',
+                                ),
+                              ],
+                            )
+                          : ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              itemCount: _rows.length,
+                              itemBuilder: (context, index) {
+                                final row = _rows[index];
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _PaymentTile(
+                                    row: row,
+                                    displayCurrency: displayCurrency,
+                                    onTap: () => _openPayment(row),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

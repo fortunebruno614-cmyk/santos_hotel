@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,43 +199,45 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
         title: const Text('Reserve your stay'),
       ),
-      body: _loadingQuote
-          ? const Center(child: CircularProgressIndicator())
-          : quote == null
-          ? ErrorView(
-              message: _quoteError ?? 'This stay could not be priced.',
-              onRetry: _loadQuote,
-              icon: Icons.event_busy_outlined,
-            )
-          : Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        8,
-                        20,
-                        MediaQuery.viewInsetsOf(context).bottom + 20,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Steps(step: _step),
-                          const SizedBox(height: 18),
-                          if (_step == 0)
-                            _guestStep(context, quote)
-                          else
-                            _reviewStep(context, quote, displayCurrency),
-                        ],
+      body: PageBody(
+        child: _loadingQuote
+            ? const Center(child: CircularProgressIndicator())
+            : quote == null
+            ? ErrorView(
+                message: _quoteError ?? 'This stay could not be priced.',
+                onRetry: _loadQuote,
+                icon: Icons.event_busy_outlined,
+              )
+            : Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          8,
+                          20,
+                          MediaQuery.viewInsetsOf(context).bottom + 20,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Steps(step: _step),
+                            const SizedBox(height: 18),
+                            if (_step == 0)
+                              _guestStep(context, quote)
+                            else
+                              _reviewStep(context, quote, displayCurrency),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  _bottomBar(context, quote, displayCurrency),
-                ],
+                    _bottomBar(context, quote, displayCurrency),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 

@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -166,336 +168,344 @@ class _StaffBookingScreenState extends ConsumerState<StaffBookingScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? ErrorView(message: _error!, onRetry: _load)
-          : booking == null
-          ? const EmptyState(
-              icon: Icons.search_off_rounded,
-              title: 'Reservation not found',
-              message: 'It may have been removed or moved to another hotel.',
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-                children: [
-                  Row(
-                    children: [
-                      StatusChip(
-                        status: booking.bookingStatus,
-                        kind: 'booking',
-                      ),
-                      const SizedBox(width: 6),
-                      StatusChip(
-                        status: booking.paymentStatus,
-                        kind: 'payment',
-                      ),
-                      const Spacer(),
-                      Text(
-                        Money.format(
-                          booking.breakdown.total,
-                          currency: booking.currency,
-                          display: ref.watch(displayCurrencyProvider),
+      body: PageBody(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? ErrorView(message: _error!, onRetry: _load)
+            : booking == null
+            ? const EmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'Reservation not found',
+                message: 'It may have been removed or moved to another hotel.',
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                  children: [
+                    Row(
+                      children: [
+                        StatusChip(
+                          status: booking.bookingStatus,
+                          kind: 'booking',
                         ),
-                        style: context.text.headlineSmall?.copyWith(
-                          color: context.colors.primary,
+                        const SizedBox(width: 6),
+                        StatusChip(
+                          status: booking.paymentStatus,
+                          kind: 'payment',
+                        ),
+                        const Spacer(),
+                        Text(
+                          Money.format(
+                            booking.breakdown.total,
+                            currency: booking.currency,
+                            display: ref.watch(displayCurrencyProvider),
+                          ),
+                          style: context.text.headlineSmall?.copyWith(
+                            color: context.colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (booking.roomImage != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 6.5,
+                          child: AppImage(path: booking.roomImage!),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (booking.roomImage != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 6.5,
-                        child: AppImage(path: booking.roomImage!),
+                    const SizedBox(height: 16),
+                    _Card(
+                      title: 'Guest',
+                      child: Column(
+                        children: [
+                          InfoRow(label: 'Name', value: booking.guestName),
+                          if (booking.guest.email != null)
+                            _ContactRow(
+                              icon: Icons.mail_outline_rounded,
+                              label: booking.guest.email!,
+                              onTap: () => launchUrl(
+                                Uri(
+                                  scheme: 'mailto',
+                                  path: booking.guest.email,
+                                ),
+                              ),
+                            ),
+                          if (booking.guest.phone != null)
+                            _ContactRow(
+                              icon: Icons.phone_outlined,
+                              label: booking.guest.phone!,
+                              onTap: () => launchUrl(
+                                Uri(scheme: 'tel', path: booking.guest.phone),
+                              ),
+                            ),
+                          if (booking.guest.idNumber != null)
+                            InfoRow(
+                              label: booking.guest.idType ?? 'ID',
+                              value: booking.guest.idNumber!,
+                            ),
+                        ],
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  _Card(
-                    title: 'Guest',
-                    child: Column(
-                      children: [
-                        InfoRow(label: 'Name', value: booking.guestName),
-                        if (booking.guest.email != null)
-                          _ContactRow(
-                            icon: Icons.mail_outline_rounded,
-                            label: booking.guest.email!,
-                            onTap: () => launchUrl(
-                              Uri(scheme: 'mailto', path: booking.guest.email),
-                            ),
-                          ),
-                        if (booking.guest.phone != null)
-                          _ContactRow(
-                            icon: Icons.phone_outlined,
-                            label: booking.guest.phone!,
-                            onTap: () => launchUrl(
-                              Uri(scheme: 'tel', path: booking.guest.phone),
-                            ),
-                          ),
-                        if (booking.guest.idNumber != null)
+                    const SizedBox(height: 12),
+                    _Card(
+                      title: 'Stay',
+                      child: Column(
+                        children: [
                           InfoRow(
-                            label: booking.guest.idType ?? 'ID',
-                            value: booking.guest.idNumber!,
+                            label: 'Check-in',
+                            value:
+                                '${Dates.display(booking.checkIn)} · from ${booking.hotel?.checkInTime ?? '15:00'}',
                           ),
-                      ],
+                          InfoRow(
+                            label: 'Check-out',
+                            value:
+                                '${Dates.display(booking.checkOut)} · by ${booking.hotel?.checkOutTime ?? '11:00'}',
+                          ),
+                          InfoRow(label: 'Nights', value: '${booking.nights}'),
+                          InfoRow(
+                            label: 'Party',
+                            value:
+                                '${booking.adults} adults'
+                                '${booking.children > 0 ? ', ${booking.children} children' : ''}',
+                          ),
+                          InfoRow(
+                            label: 'Rooms',
+                            value: booking.rooms
+                                .map(
+                                  (room) =>
+                                      '${room.roomNumber} · ${room.roomTypeName}',
+                                )
+                                .join(', '),
+                          ),
+                          if (booking.notes != null &&
+                              booking.notes!.isNotEmpty)
+                            InfoRow(label: 'Requests', value: booking.notes!),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _Card(
-                    title: 'Stay',
-                    child: Column(
-                      children: [
-                        InfoRow(
-                          label: 'Check-in',
-                          value:
-                              '${Dates.display(booking.checkIn)} · from ${booking.hotel?.checkInTime ?? '15:00'}',
-                        ),
-                        InfoRow(
-                          label: 'Check-out',
-                          value:
-                              '${Dates.display(booking.checkOut)} · by ${booking.hotel?.checkOutTime ?? '11:00'}',
-                        ),
-                        InfoRow(label: 'Nights', value: '${booking.nights}'),
-                        InfoRow(
-                          label: 'Party',
-                          value:
-                              '${booking.adults} adults'
-                              '${booking.children > 0 ? ', ${booking.children} children' : ''}',
-                        ),
-                        InfoRow(
-                          label: 'Rooms',
-                          value: booking.rooms
-                              .map(
-                                (room) =>
-                                    '${room.roomNumber} · ${room.roomTypeName}',
-                              )
-                              .join(', '),
-                        ),
-                        if (booking.notes != null && booking.notes!.isNotEmpty)
-                          InfoRow(label: 'Requests', value: booking.notes!),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _Card(
-                    title: 'Charges',
-                    child: Column(
-                      children: [
-                        ...booking.rooms.map(
-                          (room) => InfoRow(
-                            label:
-                                '${room.roomTypeName} · Room ${room.roomNumber}',
+                    const SizedBox(height: 12),
+                    _Card(
+                      title: 'Charges',
+                      child: Column(
+                        children: [
+                          ...booking.rooms.map(
+                            (room) => InfoRow(
+                              label:
+                                  '${room.roomTypeName} · Room ${room.roomNumber}',
+                              value: Money.format(
+                                room.roomTotal,
+                                currency: booking.currency,
+                              ),
+                            ),
+                          ),
+                          if ((double.tryParse(booking.breakdown.discount) ??
+                                  0) >
+                              0)
+                            InfoRow(
+                              label:
+                                  'Discount${booking.promotionCode != null ? ' (${booking.promotionCode})' : ''}',
+                              value:
+                                  '−${Money.format(booking.breakdown.discount, currency: booking.currency)}',
+                              valueColor: AppColors.success,
+                            ),
+                          InfoRow(
+                            label: 'Taxes',
                             value: Money.format(
-                              room.roomTotal,
+                              booking.breakdown.taxes,
                               currency: booking.currency,
                             ),
                           ),
-                        ),
-                        if ((double.tryParse(booking.breakdown.discount) ?? 0) >
-                            0)
                           InfoRow(
-                            label:
-                                'Discount${booking.promotionCode != null ? ' (${booking.promotionCode})' : ''}',
-                            value:
-                                '−${Money.format(booking.breakdown.discount, currency: booking.currency)}',
-                            valueColor: AppColors.success,
-                          ),
-                        InfoRow(
-                          label: 'Taxes',
-                          value: Money.format(
-                            booking.breakdown.taxes,
-                            currency: booking.currency,
-                          ),
-                        ),
-                        InfoRow(
-                          label: 'Fees',
-                          value: Money.format(
-                            booking.breakdown.fees,
-                            currency: booking.currency,
-                          ),
-                        ),
-                        const Divider(height: 20),
-                        InfoRow(
-                          label: 'Total',
-                          value: Money.format(
-                            booking.breakdown.total,
-                            currency: booking.currency,
-                          ),
-                          strong: true,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _Card(
-                    title: 'Actions',
-                    child: Column(
-                      children: [
-                        if (booking.allowedTransitions.isNotEmpty)
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: booking.allowedTransitions
-                                .map(
-                                  (status) => OutlinedButton(
-                                    onPressed: _action
-                                        ? null
-                                        : () => _confirmTransition(
-                                            booking,
-                                            status,
-                                          ),
-                                    child: Text(_transitionLabel(status)),
-                                  ),
-                                )
-                                .toList(),
-                          )
-                        else
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'No status changes are permitted for this reservation right now.',
-                              style: context.text.bodySmall,
+                            label: 'Fees',
+                            value: Money.format(
+                              booking.breakdown.fees,
+                              currency: booking.currency,
                             ),
                           ),
-                        if (booking.isPayable) ...[
-                          const SizedBox(height: 12),
-                          LoadingButton(
-                            label: 'Record desk payment',
-                            icon: Icons.point_of_sale_rounded,
-                            outlined: true,
-                            loading: _action,
-                            onPressed: _recordDeskPayment,
+                          const Divider(height: 20),
+                          InfoRow(
+                            label: 'Total',
+                            value: Money.format(
+                              booking.breakdown.total,
+                              currency: booking.currency,
+                            ),
+                            strong: true,
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  if (booking.payments.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     _Card(
-                      title: 'Payments',
+                      title: 'Actions',
                       child: Column(
-                        children: booking.payments
-                            .map(
-                              (payment) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: context
-                                        .colors
-                                        .surfaceContainerHighest
-                                        .withValues(alpha: 0.4),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
+                        children: [
+                          if (booking.allowedTransitions.isNotEmpty)
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: booking.allowedTransitions
+                                  .map(
+                                    (status) => OutlinedButton(
+                                      onPressed: _action
+                                          ? null
+                                          : () => _confirmTransition(
+                                              booking,
+                                              status,
+                                            ),
+                                      child: Text(_transitionLabel(status)),
+                                    ),
+                                  )
+                                  .toList(),
+                            )
+                          else
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'No status changes are permitted for this reservation right now.',
+                                style: context.text.bodySmall,
+                              ),
+                            ),
+                          if (booking.isPayable) ...[
+                            const SizedBox(height: 12),
+                            LoadingButton(
+                              label: 'Record desk payment',
+                              icon: Icons.point_of_sale_rounded,
+                              outlined: true,
+                              loading: _action,
+                              onPressed: _recordDeskPayment,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (booking.payments.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _Card(
+                        title: 'Payments',
+                        child: Column(
+                          children: booking.payments
+                              .map(
+                                (payment) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: context
+                                          .colors
+                                          .surfaceContainerHighest
+                                          .withValues(alpha: 0.4),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${payment.provider} · ${payment.status}',
+                                                style: context.text.titleSmall,
+                                              ),
+                                            ),
+                                            Text(
+                                              Money.format(
+                                                payment.amount,
+                                                currency: payment.currency,
+                                              ),
+                                              style: context.text.titleSmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        context.colors.primary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (payment.providerReference != null)
+                                          Align(
+                                            alignment: Alignment.centerLeft,
                                             child: Text(
-                                              '${payment.provider} · ${payment.status}',
-                                              style: context.text.titleSmall,
+                                              payment.providerReference!,
+                                              style: context.text.bodySmall
+                                                  ?.copyWith(fontSize: 10),
                                             ),
                                           ),
-                                          Text(
-                                            Money.format(
-                                              payment.amount,
-                                              currency: payment.currency,
+                                        if ((payment.status == 'PAID' ||
+                                                payment.status ==
+                                                    'PARTIALLY_REFUNDED') &&
+                                            double.tryParse(
+                                                  payment.refundedAmount,
+                                                ) !=
+                                                double.tryParse(payment.amount))
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: TextButton(
+                                              onPressed: _action
+                                                  ? null
+                                                  : () => _refund(payment),
+                                              child: const Text('Refund'),
                                             ),
-                                            style: context.text.titleSmall
-                                                ?.copyWith(
-                                                  color: context.colors.primary,
-                                                ),
                                           ),
-                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ],
+                    if (booking.activity.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _Card(
+                        title: 'Activity',
+                        child: Column(
+                          children: booking.activity
+                              .take(8)
+                              .map(
+                                (entry) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 7),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.history_rounded,
+                                        size: 15,
+                                        color: AppColors.gold,
                                       ),
-                                      if (payment.providerReference != null)
-                                        Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: Text(
-                                            payment.providerReference!,
-                                            style: context.text.bodySmall
-                                                ?.copyWith(fontSize: 10),
-                                          ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          entry.action
+                                              .replaceAll('_', ' ')
+                                              .toLowerCase(),
+                                          style: context.text.bodySmall,
                                         ),
-                                      if ((payment.status == 'PAID' ||
-                                              payment.status ==
-                                                  'PARTIALLY_REFUNDED') &&
-                                          double.tryParse(
-                                                payment.refundedAmount,
-                                              ) !=
-                                              double.tryParse(payment.amount))
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: TextButton(
-                                            onPressed: _action
-                                                ? null
-                                                : () => _refund(payment),
-                                            child: const Text('Refund'),
-                                          ),
+                                      ),
+                                      Text(
+                                        entry.createdAt.length >= 16
+                                            ? entry.createdAt
+                                                  .substring(0, 16)
+                                                  .replaceAll('T', ' ')
+                                            : entry.createdAt,
+                                        style: context.text.bodySmall?.copyWith(
+                                          fontSize: 10,
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),
-                              ),
-                            )
-                            .toList(),
+                              )
+                              .toList(),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                  if (booking.activity.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _Card(
-                      title: 'Activity',
-                      child: Column(
-                        children: booking.activity
-                            .take(8)
-                            .map(
-                              (entry) => Padding(
-                                padding: const EdgeInsets.only(bottom: 7),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.history_rounded,
-                                      size: 15,
-                                      color: AppColors.gold,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        entry.action
-                                            .replaceAll('_', ' ')
-                                            .toLowerCase(),
-                                        style: context.text.bodySmall,
-                                      ),
-                                    ),
-                                    Text(
-                                      entry.createdAt.length >= 16
-                                          ? entry.createdAt
-                                                .substring(0, 16)
-                                                .replaceAll('T', ' ')
-                                          : entry.createdAt,
-                                      style: context.text.bodySmall?.copyWith(
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
+      ),
     );
   }
 

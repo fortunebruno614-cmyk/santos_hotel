@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/dates.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/responsive.dart';
 import '../../models/user.dart';
 import '../../providers/app_providers.dart';
 import 'booking_card.dart';
@@ -19,14 +20,16 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     return Scaffold(
-      body: auth.when(
-        loading: () => const _AccountSkeleton(),
-        error: (error, _) => ErrorView(
-          message: error.toString(),
-          onRetry: () => ref.read(authControllerProvider.notifier).refresh(),
+      body: PageBody(
+        child: auth.when(
+          loading: () => const _AccountSkeleton(),
+          error: (error, _) => ErrorView(
+            message: error.toString(),
+            onRetry: () => ref.read(authControllerProvider.notifier).refresh(),
+          ),
+          data: (user) =>
+              user == null ? const _SignedOut() : _SignedIn(user: user),
         ),
-        data: (user) =>
-            user == null ? const _SignedOut() : _SignedIn(user: user),
       ),
     );
   }

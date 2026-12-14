@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,84 +35,86 @@ class _StaffRoomsScreenState extends ConsumerState<StaffRoomsScreen> {
           ),
         ],
       ),
-      body: rooms.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorView(
-          message: error.toString(),
-          onRetry: () => ref.invalidate(staffRoomsProvider),
-        ),
-        data: (list) {
-          final statuses = [
-            'ALL',
-            'AVAILABLE',
-            'OCCUPIED',
-            'CLEANING',
-            'MAINTENANCE',
-            'OUT_OF_SERVICE',
-          ];
-          final filtered = _filter == 'ALL'
-              ? list
-              : list.where((room) => room.status == _filter).toList();
-          return Column(
-            children: [
-              SizedBox(
-                height: 56,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  itemCount: statuses.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 7),
-                  itemBuilder: (context, index) {
-                    final status = statuses[index];
-                    final selected = _filter == status;
-                    return ChoiceChip(
-                      label: Text(
-                        status == 'ALL'
-                            ? 'All rooms'
-                            : StatusChip(status: status).label,
-                      ),
-                      selected: selected,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _filter = status),
-                      labelStyle: context.text.labelSmall?.copyWith(
-                        color: selected
-                            ? context.colors.onPrimary
-                            : context.colors.onSurface,
-                        letterSpacing: 0,
-                      ),
-                      selectedColor: context.colors.primary,
-                      backgroundColor: context.colors.surface,
-                      side: BorderSide(color: context.colors.outline),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () async {
-                    ref.invalidate(staffRoomsProvider);
-                    await ref.read(staffRoomsProvider.future);
-                  },
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: filtered.length,
+      body: PageBody(
+        child: rooms.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => ErrorView(
+            message: error.toString(),
+            onRetry: () => ref.invalidate(staffRoomsProvider),
+          ),
+          data: (list) {
+            final statuses = [
+              'ALL',
+              'AVAILABLE',
+              'OCCUPIED',
+              'CLEANING',
+              'MAINTENANCE',
+              'OUT_OF_SERVICE',
+            ];
+            final filtered = _filter == 'ALL'
+                ? list
+                : list.where((room) => room.status == _filter).toList();
+            return Column(
+              children: [
+                SizedBox(
+                  height: 56,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    itemCount: statuses.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 7),
                     itemBuilder: (context, index) {
-                      final room = filtered[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _RoomTile(
-                          room: room,
-                          onTap: () => _openRoom(room),
+                      final status = statuses[index];
+                      final selected = _filter == status;
+                      return ChoiceChip(
+                        label: Text(
+                          status == 'ALL'
+                              ? 'All rooms'
+                              : StatusChip(status: status).label,
                         ),
+                        selected: selected,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _filter = status),
+                        labelStyle: context.text.labelSmall?.copyWith(
+                          color: selected
+                              ? context.colors.onPrimary
+                              : context.colors.onSurface,
+                          letterSpacing: 0,
+                        ),
+                        selectedColor: context.colors.primary,
+                        backgroundColor: context.colors.surface,
+                        side: BorderSide(color: context.colors.outline),
                       );
                     },
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(staffRoomsProvider);
+                      await ref.read(staffRoomsProvider.future);
+                    },
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final room = filtered[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _RoomTile(
+                            room: room,
+                            onTap: () => _openRoom(room),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

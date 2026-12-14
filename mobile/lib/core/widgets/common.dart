@@ -193,11 +193,15 @@ class ErrorView extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.icon = Icons.wifi_tethering_error_rounded,
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   final String message;
   final VoidCallback? onRetry;
   final IconData icon;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +225,10 @@ class ErrorView extends StatelessWidget {
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Try again'),
               ),
+            ],
+            if (secondaryLabel != null && onSecondary != null) ...[
+              const SizedBox(height: 4),
+              TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
             ],
           ],
         ),

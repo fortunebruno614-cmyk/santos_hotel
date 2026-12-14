@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +13,8 @@ import '../../core/utils/dates.dart';
 import '../../core/widgets/app_image.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/room_card.dart';
+import '../../core/widgets/responsive.dart';
+import '../../core/widgets/responsive_rooms.dart';
 import '../../core/widgets/search_sheet.dart';
 import '../../models/booking.dart';
 import '../../models/catalog.dart';
@@ -74,150 +77,144 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               systemNavigationBarIconBrightness: Brightness.dark,
             ),
       child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(catalogProvider);
-            await ref.read(catalogProvider.future);
-          },
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _Hero(
-                    hotelName: hotel?.name ?? AppContent.brandName,
-                    eyebrow: AppContent.heroEyebrow,
-                    title: hero?.title.isNotEmpty == true
-                        ? hero!.title
-                        : AppContent.heroTitleFallback,
-                    body: hero?.body.isNotEmpty == true
-                        ? hero!.body
-                        : AppContent.heroBodyFallback,
-                    userInitials: auth.value?.initials,
-                    onAccount: () => context.go('/account'),
-                    onExplore: () => context.go('/rooms'),
-                    onBook: _openSearch,
-                    onConcierge: () => context.push('/contact'),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: _SearchCard(stay: _stay, onTap: _openSearch),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 34, 20, 0),
-                    child: SectionHeader(
-                      eyebrow: 'Rooms & suites',
-                      title: 'A space to call your own.',
-                      subtitle: 'Unwind in thoughtfully designed spaces, where every detail feels just right.',
-                      actionLabel: 'Explore all',
-                      onAction: () => context.go('/rooms'),
+        body: PageBody(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(catalogProvider);
+              await ref.read(catalogProvider.future);
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _Hero(
+                      hotelName: hotel?.name ?? AppContent.brandName,
+                      eyebrow: AppContent.heroEyebrow,
+                      title: hero?.title.isNotEmpty == true
+                          ? hero!.title
+                          : AppContent.heroTitleFallback,
+                      body: hero?.body.isNotEmpty == true
+                          ? hero!.body
+                          : AppContent.heroBodyFallback,
+                      userInitials: auth.value?.initials,
+                      onAccount: () => context.go('/account'),
+                      onExplore: () => context.go('/rooms'),
+                      onBook: _openSearch,
+                      onConcierge: () => context.push('/contact'),
                     ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: catalog.when(
-                    loading: () => const _RoomsSkeleton(),
-                    error: (error, _) => Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                      child: ErrorView(
-                        message: error.toString(),
-                        onRetry: () => ref.invalidate(catalogProvider),
+                  SliverToBoxAdapter(
+                    child: _SearchCard(stay: _stay, onTap: _openSearch),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 34, 20, 0),
+                      child: SectionHeader(
+                        eyebrow: 'Rooms & suites',
+                        title: 'A space to call your own.',
+                        subtitle: 'Unwind in thoughtfully designed spaces, where every detail feels just right.',
+                        actionLabel: 'Explore all',
+                        onAction: () => context.go('/rooms'),
                       ),
                     ),
-                    data: (data) => Padding(
+                  ),
+                  catalog.when(
+                    loading: () =>
+                        const SliverToBoxAdapter(child: _CatalogLoading()),
+                    error: (error, _) => SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                        child: ErrorView(
+                          message: error.toString(),
+                          onRetry: () => ref.invalidate(catalogProvider),
+                          secondaryLabel: 'Server settings',
+                          onSecondary: () => context.push('/connection'),
+                        ),
+                      ),
+                    ),
+                    data: (data) => SliverRoomCards(
+                      rooms: data.rooms.take(3).toList(),
+                      currency: data.hotel.currency,
+                      displayCurrency: ref.watch(displayCurrencyProvider),
+                      onTap: (room) => context.push('/room/${room.slug}'),
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                      child: Column(
-                        children: [
-                          for (final room in data.rooms.take(3)) ...[
-                            RoomCard(
-                              room: room,
-                              currency: data.hotel.currency,
-                              displayCurrency: ref.watch(
-                                displayCurrencyProvider,
-                              ),
-                              onTap: () => context.push('/room/${room.slug}'),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
+                    ),
+                  ),
+                  SliverToBoxAdapter(child: _PromiseStrip()),
+                  const SliverToBoxAdapter(child: _FeaturedRooms()),
+                  SliverToBoxAdapter(
+                    child: catalog.maybeWhen(
+                      data: (data) => _Gallery(
+                        images: data.gallery.isEmpty
+                            ? AppContent.galleryImages
+                            : data.gallery,
+                      ),
+                      orElse: () => const SizedBox.shrink(),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
+                      child: SectionHeader(
+                        eyebrow: 'A little something more',
+                        title: 'Make the most of your stay.',
+                        actionLabel: 'View offers',
+                        onAction: () => context.go('/offers'),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 218,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        children: const [
+                          _OfferCard(
+                            image: AppContent.poolImage,
+                            eyebrow: 'MAKE TIME FOR YOURSELF',
+                            title: 'The Slow Weekend',
+                            body: 'Two unhurried nights, breakfast at your pace and a late checkout.',
+                          ),
+                          SizedBox(width: 14),
+                          _OfferCard(
+                            image: AppContent.suiteImage,
+                            eyebrow: 'MORE TIME, MORE MEMORIES',
+                            title: 'Stay a Little Longer',
+                            body: 'Settle in, explore at your own pace, and make yourself at home.',
+                          ),
+                          SizedBox(width: 14),
+                          _OfferCard(
+                            image: AppContent.roomImage,
+                            eyebrow: 'MOMENTS WORTH SHARING',
+                            title: 'Together at Santo',
+                            body: 'A considered escape for the people you love most.',
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-                SliverToBoxAdapter(child: _PromiseStrip()),
-                const SliverToBoxAdapter(child: _FeaturedRooms()),
-                SliverToBoxAdapter(
-                  child: catalog.maybeWhen(
-                    data: (data) => _Gallery(
-                      images: data.gallery.isEmpty
-                          ? AppContent.galleryImages
-                          : data.gallery,
-                    ),
-                    orElse: () => const SizedBox.shrink(),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 38, 20, 0),
-                    child: SectionHeader(
-                      eyebrow: 'A little something more',
-                      title: 'Make the most of your stay.',
-                      actionLabel: 'View offers',
-                      onAction: () => context.go('/offers'),
+                  SliverToBoxAdapter(child: _ReviewSection()),
+                  SliverToBoxAdapter(
+                    child: _LocationSection(
+                      hotel: hotel,
+                      onContact: () => context.push('/contact'),
+                      onDirections: () => _openDirections(hotel),
                     ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 218,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      children: const [
-                        _OfferCard(
-                          image: AppContent.poolImage,
-                          eyebrow: 'MAKE TIME FOR YOURSELF',
-                          title: 'The Slow Weekend',
-                          body: 'Two unhurried nights, breakfast at your pace and a late checkout.',
-                        ),
-                        SizedBox(width: 14),
-                        _OfferCard(
-                          image: AppContent.suiteImage,
-                          eyebrow: 'MORE TIME, MORE MEMORIES',
-                          title: 'Stay a Little Longer',
-                          body: 'Settle in, explore at your own pace, and make yourself at home.',
-                        ),
-                        SizedBox(width: 14),
-                        _OfferCard(
-                          image: AppContent.roomImage,
-                          eyebrow: 'MOMENTS WORTH SHARING',
-                          title: 'Together at Santo',
-                          body: 'A considered escape for the people you love most.',
-                        ),
-                      ],
+                  SliverToBoxAdapter(
+                    child: _Footer(
+                      onHotel: () => context.push('/hotel'),
+                      onOffers: () => context.go('/offers'),
+                      onStaff: () => context.push('/staff'),
+                      onBookings: () => context.go('/account'),
                     ),
                   ),
-                ),
-                SliverToBoxAdapter(child: _ReviewSection()),
-                SliverToBoxAdapter(
-                  child: _LocationSection(
-                    hotel: hotel,
-                    onContact: () => context.push('/contact'),
-                    onDirections: () => _openDirections(hotel),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: _Footer(
-                    onHotel: () => context.push('/hotel'),
-                    onOffers: () => context.go('/offers'),
-                    onStaff: () => context.push('/staff'),
-                    onBookings: () => context.go('/account'),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 34)),
-              ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 34)),
+                ],
+              ),
             ),
           ),
         ),
@@ -552,6 +549,87 @@ class _SearchCell extends StatelessWidget {
   }
 }
 
+/// Rooms skeleton that escalates: if the catalog request is still pending
+/// after 10 seconds, the guest gets an explanation and a way out instead of
+/// an endless shimmer (unreachable server, wrong server address, no network).
+class _CatalogLoading extends ConsumerStatefulWidget {
+  const _CatalogLoading();
+
+  @override
+  ConsumerState<_CatalogLoading> createState() => _CatalogLoadingState();
+}
+
+class _CatalogLoadingState extends ConsumerState<_CatalogLoading> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 10), () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_slow) return const _RoomsSkeleton();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _RoomsSkeleton(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: context.colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: context.colors.outline),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Still connecting…', style: context.text.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  'The hotel server is taking longer than usual. Check your '
+                  'connection or the server address, then try again.',
+                  style: context.text.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => ref.invalidate(catalogProvider),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Try again'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/connection'),
+                      icon: const Icon(Icons.dns_rounded, size: 18),
+                      label: const Text('Server settings'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _RoomsSkeleton extends StatelessWidget {
   const _RoomsSkeleton();
 
@@ -606,7 +684,11 @@ class _PromiseStrip extends StatelessWidget {
                   children: [
                     Icon(item.$1, size: 17, color: AppColors.success),
                     const SizedBox(width: 9),
-                    Text(item.$2, style: context.text.bodySmall),
+                    // Expanded so long promises wrap instead of pushing the
+                    // row past the card on narrow phones.
+                    Expanded(
+                      child: Text(item.$2, style: context.text.bodySmall),
+                    ),
                   ],
                 ),
               ),
@@ -879,10 +961,12 @@ class _ReviewSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Guest rating · Leisure stay',
-                  style: context.text.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.7),
+                Expanded(
+                  child: Text(
+                    'Guest rating · Leisure stay',
+                    style: context.text.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.7),
+                    ),
                   ),
                 ),
               ],

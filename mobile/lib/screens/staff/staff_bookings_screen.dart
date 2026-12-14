@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/responsive.dart';
 import '../../models/staff.dart';
 import '../../providers/app_providers.dart';
 import 'staff_widgets.dart';
@@ -123,105 +124,120 @@ class _StaffBookingsScreenState extends ConsumerState<StaffBookingsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search reference, guest or room',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () => _search.clear(),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+      body: PageBody(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: TextField(
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search reference, guest or room',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () => _search.clear(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 54,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              itemCount: _statuses.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 7),
-              itemBuilder: (context, index) {
-                final status = _statuses[index];
-                final selected = _status == status;
-                return ChoiceChip(
-                  label: Text(
-                    status == 'ALL' ? 'All' : StatusChip(status: status).label,
-                  ),
-                  selected: selected,
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    setState(() => _status = status);
-                    _load();
-                  },
-                  labelStyle: context.text.labelSmall?.copyWith(
-                    color: selected
-                        ? context.colors.onPrimary
-                        : context.colors.onSurface,
-                    letterSpacing: 0,
-                  ),
-                  selectedColor: context.colors.primary,
-                  backgroundColor: context.colors.surface,
-                  side: BorderSide(color: context.colors.outline),
-                );
-              },
+            SizedBox(
+              height: 54,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                itemCount: _statuses.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 7),
+                itemBuilder: (context, index) {
+                  final status = _statuses[index];
+                  final selected = _status == status;
+                  return ChoiceChip(
+                    label: Text(
+                      status == 'ALL'
+                          ? 'All'
+                          : StatusChip(status: status).label,
+                    ),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _status = status);
+                      _load();
+                    },
+                    labelStyle: context.text.labelSmall?.copyWith(
+                      color: selected
+                          ? context.colors.onPrimary
+                          : context.colors.onSurface,
+                      letterSpacing: 0,
+                    ),
+                    selectedColor: context.colors.primary,
+                    backgroundColor: context.colors.surface,
+                    side: BorderSide(color: context.colors.outline),
+                  );
+                },
+              ),
             ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? ErrorView(message: _error!, onRetry: _load)
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.builder(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: _rows.length + (_loadingMore ? 1 : 0) + 1,
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? ErrorView(message: _error!, onRetry: _load)
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
+                        controller: _scroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        itemCount: _rows.isEmpty
+                            ? 2
+                            : _rows.length + (_loadingMore ? 1 : 0) + 1,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                '$_total reservation${_total == 1 ? '' : 's'}',
+                                style: context.text.bodySmall,
+                              ),
+                            );
+                          }
+                          if (_rows.isEmpty) {
+                            return const EmptyState(
+                              icon: Icons.event_busy_outlined,
+                              title: 'No reservations found',
+                              message:
+                                  'Try a different search or status filter, '
+                                  'or pull down to refresh.',
+                            );
+                          }
+                          if (index > _rows.length) {
+                            return const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
+                          final booking = _rows[index - 1];
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              '$_total reservation${_total == 1 ? '' : 's'}',
-                              style: context.text.bodySmall,
+                            child: StaffBookingTile(
+                              booking: booking,
+                              displayCurrency: displayCurrency,
+                              onTap: () async {
+                                await context.push(
+                                  '/staff/booking/${booking.id}',
+                                );
+                                _load();
+                              },
                             ),
                           );
-                        }
-                        if (index > _rows.length) {
-                          return const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        final booking = _rows[index - 1];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: StaffBookingTile(
-                            booking: booking,
-                            displayCurrency: displayCurrency,
-                            onTap: () async {
-                              await context.push(
-                                '/staff/booking/${booking.id}',
-                              );
-                              _load();
-                            },
-                          ),
-                        );
-                      },
+                        },
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
