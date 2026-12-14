@@ -51,6 +51,11 @@ next-env.d.ts
 /.pglite-data/
 /.pglite-data.*/
 /.pglite-server.log
+# abandoned PGlite recovery scratch (Docker Postgres is the source of truth)
+/.pglite-fresh/
+/.pglite-fresh.orig/
+/.pglite-probe/
+/.fresh-server.log
 /.pglite-server.err.log
 
 # local dev-server console output (npm run dev > dev.log)
